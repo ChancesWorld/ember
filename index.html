@@ -847,6 +847,16 @@ function growHtml(p){
  }
  return h;
 }
+function installHtml(){
+ try{
+  if(window.top!==window.self||!/^https?:$/.test(location.protocol))return '';
+  if((window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone)return '<p class="muted small">Installed on this phone. It works offline.</p>';
+  var ua=navigator.userAgent||'',ios=/iPad|iPhone|iPod/.test(ua),and=/Android/.test(ua);
+  var ip='<li><b>iPhone or iPad:</b> open this page in <b>Safari</b>, tap the <b>Share</b> button, then <b>Add to Home Screen</b>.</li>';
+  var an='<li><b>Android:</b> open this page in <b>Chrome</b>, tap the <b>three dots</b> menu, then <b>Install app</b> (or <b>Add to Home Screen</b>).</li>';
+  return '<section class="card warm"><h3>Put Ember on your home screen</h3><ul class="plain small">'+(ios?ip:and?an:ip+an)+'</ul><p class="muted small">After the first visit it opens even with no internet. Your notes stay on this phone, so use Back up in Settings now and then.</p><button class="btn sm" data-act="share-app">Share Ember</button></section>';
+ }catch(e){return ''}
+}
 function meHtml(p){
  var L=levelOf(p.xp),h='<h1>'+esc(p.name)+'</h1>';
  if(!store)h+='<div class="crisis small" style="margin-bottom:14px">This browser is blocking saved data, so progress will disappear when you close the page.</div>';
@@ -856,6 +866,7 @@ function meHtml(p){
  h+='<div class="stat" style="margin-bottom:14px"><div><b>'+days+'</b><span class="small">days lit</span></div><div><b>'+p.tasksDone+'</b><span class="small">things finished</span></div><div><b>'+p.sessions.length+'</b><span class="small">focus sessions</span></div></div>';
  if(moods.length)h+='<section class="card"><h3>Heaviness before and after resets</h3><div class="mood" role="img" aria-label="Recent reset ratings">'+moods.map(function(m){return '<i style="height:'+(m.after*18)+'px" title="after: '+m.after+'"></i>'}).join('')+'</div><p class="muted small" style="margin:6px 0 0">Shorter bars are lighter. Latest on the right.</p></section>';
  h+='<section class="card"><h3>Recent wins</h3>'+(p.wins.length?'<ul class="plain">'+p.wins.slice(0,6).map(function(w){return '<li>'+esc(w.txt)+' (+'+w.xp+')</li>'}).join('')+'</ul>':'<p class="muted">Your first win is one tiny step away.</p>')+'</section>';
+ h+=installHtml();
  h+='<section class="card stack"><h3>Settings</h3><div><label for="pn">Name</label><input id="pn" type="text" data-bind="name" value="'+esc(p.name)+'" maxlength="24"></div>'+
  '<div><label id="ml">Mode</label><div class="chips" role="group" aria-labelledby="ml">'+[['explorer','Explorer'],['teen','Teen'],['college','College'],['adult','Adult']].map(function(m){return '<button class="chip" data-act="mode" data-m="'+m[0]+'" aria-pressed="'+(p.mode===m[0])+'">'+m[1]+'</button>'}).join('')+'</div></div>'+
  '<div><label for="pm">Your reset music (link)</label><input id="pm" type="url" data-bind="music" value="'+esc(p.music)+'" placeholder="https://..."></div>'+
@@ -981,6 +992,7 @@ function act(a,el){
   case 'del-yes':S.profiles=S.profiles.filter(function(x){return x.id!==p.id});S.current=S.profiles[0]?S.profiles[0].id:null;saveState();closeSheet();render();break;
   case 'close':closeSheet();break;
   case 'savefile':{try{var dlp=window.claude&&window.claude.use?window.claude.use('downloads'):null;Promise.resolve(dlp).then(function(x){if(!x){try{var bl=new Blob([JSON.stringify(S)],{type:'application/json'}),la=document.createElement('a');la.href=URL.createObjectURL(bl);la.download='ember-backup.json';document.body.appendChild(la);la.click();setTimeout(function(){URL.revokeObjectURL(la.href);la.remove()},1500);toast('Backup file created.')}catch(e4){toast('Saving a file is not available here. Use Copy.')}return}return x.save({filename:'ember-backup.json',data:JSON.stringify(S)}).then(function(){toast('Backup saved.')},function(e){if(!e||e.code!=='declined')toast('Could not save a file. Use Copy.')})})}catch(e){toast('Saving a file is not available here. Use Copy.')}break}
+  case 'share-app':{var u=location.href.split('#')[0];try{if(navigator.share){navigator.share({title:'Ember',text:'Ember: an ADHD companion app',url:u}).catch(function(){})}else if(navigator.clipboard){navigator.clipboard.writeText(u).then(function(){toast('Link copied.')},function(){toast(u)})}else toast(u)}catch(e){toast(u)}break}
   case 'backup':openSheet('<h2>Back up or restore</h2><p class="muted">Copy this text and keep it somewhere safe. To restore, paste it here and tap Load.</p><textarea id="bk" style="min-height:160px">'+esc(JSON.stringify(S))+'</textarea><div class="row" style="margin-top:10px"><button class="btn" data-act="savefile">Save a backup file</button><button class="btn" data-act="copy">Copy</button><button class="btn primary" data-act="load">Load this text</button><button class="btn soft" data-act="close">Close</button></div>');break;
   case 'copy':{var bk=$('#bk');try{navigator.clipboard.writeText(bk.value).then(function(){toast('Copied.')},function(){bk.select();toast('Select and copy the text.')})}catch(e){bk.select();toast('Select and copy the text.')}break}
   case 'load':{if(!loadArm){loadArm=true;toast('This replaces everyone on this device. Tap Load again to continue.');setTimeout(function(){loadArm=false},6000);break}loadArm=false;try{var o=JSON.parse($('#bk').value);if(o&&Array.isArray(o.profiles)&&o.profiles.length){o.profiles=o.profiles.filter(function(x){return x&&x.id}).map(normalize);if(!o.profiles.length)throw new Error('empty');S=o;if(!getP())S.current=S.profiles[0].id;saveState();closeSheet();render();toast('Loaded.')}else toast('That text does not look like an Ember backup.')}catch(e){toast('That text does not look like an Ember backup.')}break}
