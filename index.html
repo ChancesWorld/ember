@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ember ADHD Companion</title>
+<meta name="theme-color" content="#14122b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ember">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+/* Plan: night-indigo base, amber ember accent, aqua for calm, rose for gentle alerts.
+   System fonts only, so nothing loads from a third party and it works offline.
+   Layout: phone shell, one thing per screen, bottom tabs, big tap targets. */
+:root{
+  --bg:#F4F2FF; --surface:#FFFFFF; --surface2:#ECE8FF; --ink:#1D1A44; --muted:#58548C; --line:#D6D0F4;
+  --ember:#EE8F0F; --ember-ink:#8A4300; --on-ember:#2A1700; --aqua:#0E7F77; --aqua-bg:#DDF5F1; --rose:#B8325C; --rose-bg:#FFE6EE;
+  --good:#17724F; --shadow:0 6px 24px rgba(40,30,110,.10);
+  --display:ui-rounded,'SF Pro Rounded','Segoe UI Variable Display','Trebuchet MS',system-ui,sans-serif;
+  --body:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#13122B; --surface:#1F1E47; --surface2:#2B2A5E; --ink:#EFEDFF; --muted:#B4B0E4; --line:#3B3A7C;
+    --ember:#FFB547; --ember-ink:#FFC978; --on-ember:#2A1700; --aqua:#5EE6D0; --aqua-bg:#143C47; --rose:#FF93B0; --rose-bg:#47213A;
+    --good:#6BE3AB; --shadow:0 6px 24px rgba(0,0,0,.35); color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#13122B; --surface:#1F1E47; --surface2:#2B2A5E; --ink:#EFEDFF; --muted:#B4B0E4; --line:#3B3A7C;
+  --ember:#FFB547; --ember-ink:#FFC978; --on-ember:#2A1700; --aqua:#5EE6D0; --aqua-bg:#143C47; --rose:#FF93B0; --rose-bg:#47213A;
+  --good:#6BE3AB; --shadow:0 6px 24px rgba(0,0,0,.35); color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:var(--fs,18px);line-height:1.5;-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:var(--display);line-height:1.15;margin:0 0 .4em;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:2rem;font-weight:800} h2{font-size:1.4rem;font-weight:700} h3{font-size:1.1rem;font-weight:700}
+p{margin:0 0 .8em} .muted{color:var(--muted)} .small{font-size:.9rem}
+a{color:var(--ember-ink)}
+#app{display:flex;flex-direction:column;height:100%;max-width:520px;margin:0 auto;position:relative}
+.top{display:flex;align-items:center;gap:10px;padding:12px 18px 6px;padding-top:max(12px,env(safe-area-inset-top))}
+.top .logo{width:30px;height:30px}
+.top b{font-family:var(--display);font-size:1.2rem;font-weight:800}
+.top .lv{margin-left:auto;font-size:.9rem;color:var(--muted)}
+#view{flex:1;overflow-y:auto;padding:8px 18px 28px;outline:none;scroll-behavior:smooth}
+nav.tabs{display:grid;grid-template-columns:repeat(5,1fr);background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{background:none;border:0;color:var(--muted);font:inherit;font-size:.78rem;padding:8px 2px 9px;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:58px;cursor:pointer}
+nav.tabs svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav.tabs button[aria-current="page"]{color:var(--ink);font-weight:700}
+nav.tabs button[aria-current="page"] svg{stroke:var(--ember);stroke-width:2.3}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--aqua);outline-offset:2px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:18px;margin:0 0 14px;box-shadow:var(--shadow)}
+.card.flat{box-shadow:none}
+.card.warm{background:var(--surface2)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-weight:700;border-radius:16px;border:2px solid var(--line);background:var(--surface);color:var(--ink);padding:12px 18px;min-height:52px;cursor:pointer;text-align:center}
+.btn.primary{background:var(--ember);border-color:var(--ember);color:var(--on-ember)}
+.btn.big{width:100%;min-height:60px;font-size:1.1rem}
+.btn.calm{background:var(--aqua-bg);border-color:var(--aqua);color:var(--ink)}
+.btn.soft{background:transparent}
+.btn.sm{min-height:44px;padding:8px 14px;font-size:.95rem}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row.sp{justify-content:space-between}
+.stack>*+*{margin-top:12px}
+input[type=text],input[type=url],textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:12px 14px;min-height:52px}
+textarea{min-height:96px;resize:vertical}
+label{display:block;font-weight:700;margin:0 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:inherit;border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:8px 14px;min-height:44px;cursor:pointer}
+.chip[aria-pressed="true"],.chip.on{background:var(--ember);border-color:var(--ember);color:var(--on-ember);font-weight:700}
+.week{list-style:none;display:flex;gap:8px;padding:0;margin:0 0 14px}
+.week li{flex:1;text-align:center;border:2px solid var(--line);border-radius:14px;padding:6px 0 7px;font-size:.85rem;color:var(--muted);background:var(--surface)}
+.week li.on{background:var(--ember);border-color:var(--ember);color:var(--on-ember);font-weight:700}
+.week li.today:not(.on){border-color:var(--ember)}
+.steps{list-style:none;padding:0;margin:0}
+.steps li{display:flex;gap:12px;align-items:flex-start;padding:12px 10px;border-radius:14px;border:2px solid transparent}
+.steps li.cur{background:var(--surface2);border-color:var(--ember)}
+.steps li.done span{text-decoration:line-through;color:var(--muted)}
+.chk{flex:none;width:34px;height:34px;border-radius:50%;border:3px solid var(--muted);background:transparent;cursor:pointer;position:relative}
+.steps li.done .chk{background:var(--aqua);border-color:var(--aqua)}
+.steps li.done .chk::after{content:"";position:absolute;left:9px;top:3px;width:8px;height:15px;border:solid var(--on-ember);border-width:0 3px 3px 0;transform:rotate(40deg)}
+.timer{display:block;margin:6px auto 4px;width:min(78vw,300px);height:auto}
+.timer .face{fill:var(--surface);stroke:var(--line);stroke-width:3}
+.timer .wedge{fill:var(--ember)}
+.time{font-family:var(--display);font-size:3rem;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;margin:0}
+.buddy{display:flex;gap:12px;align-items:center}
+.buddy svg{width:56px;height:56px;flex:none}
+.bubble{background:var(--surface2);border-radius:16px 16px 16px 4px;padding:10px 14px;flex:1;font-size:.98rem}
+.flame{transform-origin:50% 90%}
+@media (prefers-reduced-motion: no-preference){ .flame{animation:flick 2.6s ease-in-out infinite} }
+@keyframes flick{0%,100%{transform:scale(1,1)}50%{transform:scale(1.04,.96) rotate(-1.5deg)}}
+.verse{border-left:5px solid var(--ember);background:var(--surface2);border-radius:6px 18px 18px 6px;padding:14px 16px;margin:0 0 14px}
+.verse .vq{font-family:var(--display);font-weight:700;font-size:1.15rem;margin:0 0 4px}
+.verse .vr{font-size:.88rem;color:var(--muted);margin:0 0 8px}
+.verse .vi{margin:0 0 6px}
+.verse .lnk{font-size:.92rem}
+.bw{position:relative;width:250px;height:250px;margin:14px auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.bring{position:absolute;left:5px;top:5px;width:240px;height:240px}
+.bring .bg{fill:none;stroke:var(--line);stroke-width:9}
+.bring .fg{fill:none;stroke:var(--aqua);stroke-width:9;stroke-linecap:round;stroke-dasharray:678.6;stroke-dashoffset:678.6}
+.bc{position:absolute;left:50%;top:50%;width:160px;height:160px;margin:-80px 0 0 -80px;border-radius:50%;background:var(--aqua-bg);border:3px solid var(--aqua);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-family:var(--display);font-weight:700;text-align:center;padding:8px;line-height:1.15}
+.bc b{font-size:2.8rem;font-variant-numeric:tabular-nums;line-height:1}
+.bc small{font-weight:400;font-family:var(--body);font-size:.85rem;color:var(--muted)}
+.ev{display:inline-block;background:var(--surface2);border:1px solid var(--line);border-radius:99px;padding:2px 10px;font-size:.82rem;margin:0 0 10px}
+.src ul{margin-top:6px}.src li{margin-bottom:6px}
+.legend dt{font-weight:700}.legend dd{margin:0 0 8px}
+.bar{height:12px;border-radius:99px;background:var(--surface2);overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--ember);border-radius:99px}
+.seg{display:flex;gap:6px;background:var(--surface2);padding:5px;border-radius:16px;margin:0 0 14px}
+.seg button{flex:1;font:inherit;font-size:.92rem;border:0;border-radius:12px;background:transparent;color:var(--muted);padding:10px 4px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);font-weight:700;box-shadow:var(--shadow)}
+.scale{display:flex;gap:8px}.scale .chip{flex:1;text-align:center;padding:8px 0}
+.lesson summary{cursor:pointer;font-family:var(--display);font-weight:700;font-size:1.1rem;padding:4px 0;min-height:44px;display:flex;align-items:center}
+.lesson[open] summary{margin-bottom:6px}
+.tag{display:inline-block;background:var(--aqua-bg);color:var(--ink);border-radius:99px;padding:2px 10px;font-size:.82rem;margin-left:8px}
+.crisis{background:var(--rose-bg);border:2px solid var(--rose);border-radius:16px;padding:12px 14px;font-size:.95rem}
+#toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translate(-50%,220%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:16px;max-width:min(92vw,460px);z-index:50;font-weight:700;transition:transform .25s ease;box-shadow:var(--shadow)}
+#toast.show{transform:translate(-50%,0)}
+@media (prefers-reduced-motion: reduce){#toast{transition:none}}
+#sheet{position:fixed;inset:0;background:rgba(10,8,40,.55);display:flex;align-items:flex-end;justify-content:center;z-index:40}
+#sheet[hidden]{display:none}
+#sheet .panel{background:var(--bg);width:100%;max-width:520px;max-height:88%;overflow-y:auto;border-radius:24px 24px 0 0;padding:20px 18px calc(22px + env(safe-area-inset-bottom))}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:60}
+.hero{text-align:center;padding:18px 0 6px}
+.hero svg{width:96px;height:96px}
+.modes{display:grid;gap:10px}
+.modes button{font:inherit;text-align:left;border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:16px;padding:12px 14px;cursor:pointer;min-height:60px}
+.modes button[aria-pressed="true"]{border-color:var(--ember);background:var(--surface2)}
+.modes b{display:block}
+.switch{display:flex;gap:12px;align-items:center;font-weight:400;margin:0}
+.switch input{width:26px;height:26px;accent-color:var(--ember);flex:none}
+.stat{display:flex;gap:10px}.stat div{flex:1;background:var(--surface2);border-radius:16px;padding:10px;text-align:center}
+.stat b{display:block;font-family:var(--display);font-size:1.5rem}
+.mood{display:flex;align-items:flex-end;gap:6px;height:70px}
+.mood i{flex:1;background:var(--aqua);border-radius:6px 6px 2px 2px;min-height:6px}
+ul.plain{padding-left:1.2em;margin:0 0 .8em}
+/* mode looks */
+.m-explorer h1{font-size:2.3rem}
+.m-explorer .card{border-radius:30px;border-width:2px;padding:20px;box-shadow:0 5px 0 var(--line)}
+.m-explorer .btn{border-radius:24px;min-height:60px;box-shadow:0 4px 0 var(--line)}
+.m-explorer .btn.big{min-height:76px;font-size:1.25rem}
+.m-explorer .btn.primary{box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.m-explorer .chip{font-size:1.05rem;padding:10px 18px;border-radius:24px}
+.m-teen .card{border-radius:16px}
+.m-teen .btn{border-radius:14px}
+.m-college h1{font-size:1.75rem}
+.m-college .card{border-radius:12px;padding:15px}
+.m-college .btn{border-radius:10px}
+.m-adult h1{font-size:1.6rem;font-weight:700}
+.m-adult .card{border-radius:8px;padding:15px;box-shadow:none}
+.m-adult .btn{border-radius:8px}
+.m-adult .btn.big{min-height:54px;font-size:1rem}
+.dl{display:flex;align-items:center;gap:10px;justify-content:space-between;margin:0 0 10px}.dl b{display:block}.dl .late{color:var(--ember)}
+.ill{display:flex;gap:4px;align-items:flex-start;justify-content:space-between;margin:0 0 12px;padding:12px 8px 8px;background:var(--surface2);border:1px solid var(--line);border-radius:14px}
+.ill figure{margin:0;flex:1;text-align:center;min-width:0}
+.ill svg{width:38px;height:38px;stroke:var(--ink);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ill .acc{fill:var(--ember);stroke:var(--ember)}
+.ill figcaption{font-size:.8rem;line-height:1.2;margin-top:4px}
+.ill .arr{align-self:center;color:var(--muted);font-weight:700}
+.m-explorer .ill svg{width:48px;height:48px}
+.big{display:block;width:100%;height:auto;margin:0 0 12px;background:var(--surface2);border:1px solid var(--line);border-radius:14px}
+.big text{fill:var(--ink);font-family:inherit}
+.gl{width:22px;height:22px;vertical-align:-5px;margin-right:6px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.gl .acc{fill:var(--ember);stroke:var(--ember)}
+.chip[aria-pressed=true] .gl .acc{fill:currentColor;stroke:currentColor}
+.m-explorer .gl{width:28px;height:28px}
+#app *{overflow-wrap:anywhere}
+input[type=date]{min-height:48px;font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:8px 10px}
+.chk::before{content:"";position:absolute;inset:-6px}
+.card ul a,.card ul.plain a{display:inline-block;padding:11px 0;min-height:44px}
+.hide{display:none}
+.stg{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:1px 9px;font-size:.8rem;margin:0 6px 8px 0;color:var(--muted)}
+.stg.on{background:var(--aqua-bg);border-color:var(--aqua);color:var(--ink);font-weight:700}
+.calm *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+.deep{margin:10px 0}.deep summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.skin{display:inline-flex;align-items:center;gap:8px}.skin i{width:16px;height:16px;border-radius:50%;display:inline-block;border:1px solid var(--line)}
+.prog{display:flex;align-items:center;gap:10px}.prog .bar{flex:1}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="sheet" hidden role="dialog" aria-modal="true" aria-label="Details"><div class="panel" id="panel"></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<script>
+(function(){
+'use strict';
+var $=function(s,r){return (r||document).querySelector(s)};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var pick=function(a){return a[Math.floor(Math.random()*a.length)]};
+var reduce=false; try{reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
+var uid=function(){return Math.random().toString(36).slice(2,9)};
+var dk=function(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+
+/* ---------- storage (falls back to memory if the browser blocks it) ---------- */
+var store=null,memRaw=null;
+try{store=window.localStorage;store.setItem('__t','1');store.removeItem('__t')}catch(e){store=null}
+function normalize(p){
+ p.days=p.days||{};p.wins=p.wins||[];p.moods=p.moods||[];p.strengths=p.strengths||[];p.journal=p.journal||[];p.exps=p.exps||[];p.sessions=p.sessions||[];p.lessons=p.lessons||{};p.dl=Array.isArray(p.dl)?p.dl.filter(function(x){return x&&x.t&&x.d}):[];p.log=Array.isArray(p.log)?p.log.filter(function(x){return x&&x.txt}):[];
+ Object.keys(p.lessons).forEach(function(k){var v=p.lessons[k];if(v===true)p.lessons[k]={r:1,t:1};else if(!v||typeof v!=='object')delete p.lessons[k]});
+ p.xp=+p.xp||0;p.tasksDone=+p.tasksDone||0;p.verseI=+p.verseI||0;
+ if(['explorer','teen','college','adult'].indexOf(p.mode)<0)p.mode='teen';
+ p.skin=p.skin||'ember';p.fs=+p.fs||0;p.name=String(p.name||'Friend').slice(0,24);p.music=typeof p.music==='string'?p.music:'';
+ if(p.task&&!Array.isArray(p.task.steps))p.task=null;
+ return p;
+}
+var loadArm=false,DR={},damaged=false,saveWarned=false;
+function loadState(){var raw=null;try{raw=store?store.getItem('ember.v1'):memRaw;if(raw){var o=JSON.parse(raw);if(o&&Array.isArray(o.profiles)){o.profiles=o.profiles.filter(function(p){return p&&p.id}).map(normalize);o.v=2;return o}}}catch(e){}
+ if(raw){try{if(store)store.setItem('ember.v1.bak',raw);damaged=true}catch(e2){}}
+ return {profiles:[],current:null,v:2}}
+function saveState(){try{var raw=JSON.stringify(S);if(store)store.setItem('ember.v1',raw);else memRaw=raw}catch(e){if(!saveWarned){saveWarned=true;try{toast('Could not save on this device. Use Back up in Me to keep a copy.')}catch(e3){}}}}
+var S=loadState();
+function getP(){for(var i=0;i<S.profiles.length;i++)if(S.profiles[i].id===S.current)return S.profiles[i];return null}
+function newProfile(name,mode,faith){return {id:uid(),name:name||'Friend',mode:mode,faith:!!faith,music:'',xp:0,days:{},wins:[],task:null,tasksDone:0,moods:[],strengths:[],journal:[],log:[],dl:[],lessons:{},exps:[],sessions:[],verseI:0,focus:'',skin:'ember',fs:0,calm:false}}
+
+/* ---------- content ---------- */
+var LEVELS=[[0,'Spark'],[30,'Flicker'],[80,'Kindle'],[150,'Glow'],[250,'Flame'],[400,'Blaze'],[600,'Beacon'],[850,'Bonfire'],[1150,'Star'],[1500,'Sun']];
+function levelOf(xp){var i=0;for(var k=0;k<LEVELS.length;k++)if(xp>=LEVELS[k][0])i=k;var cur=LEVELS[i][0],nxt=LEVELS[i+1]?LEVELS[i+1][0]:null;return {i:i,name:LEVELS[i][1],pct:nxt?Math.round((xp-cur)/(nxt-cur)*100):100,next:nxt}}
+var REWARDS={
+ explorer:['Boom! You did a real thing.','Your brain just leveled up.','That counts. Seriously.','Tiny step, big win.','Ember is doing a happy dance.','You started. That is the hardest part.'],
+ teen:['Done. That is one more than zero.','Brain: 1. Procrastination: 0.','Momentum unlocked.','That is what showing up looks like.','Quiet win. Still a win.','Started and finished. Not bad at all.'],
+ adult:['Step done. Momentum is real.','You did the hard part: starting.','Progress is not always loud.','One less thing living in your head.','Logged. Nice work.','Small wins stack.']
+};
+var BUDDY=['I am right here with you.','You are doing it. Keep going.','If your mind wandered, no problem. Come back to the step.','Water? Shoulders down? Okay, back to it.','One thing at a time. This thing.','Nice. Still going.'];
+var TIPS={
+ explorer:['Your brain loves new and fun. Add a song or race the timer.','Stuck? Make the step so small it feels silly.','Mistakes are just practice with extra steps.'],
+ teen:['Start badly on purpose. Fixing is easier than starting.','If it feels impossible, the first step is too big.','Your brain runs on interest. Add a spark: music, a timer race, a friend nearby.'],
+ adult:['Externalize it: if it is only in your head, it is already half lost.','Shrink the first step until resistance has nothing to push against.','Pair the boring task with something your brain wants.']
+};
+REWARDS.college=['Step done. Future you says thanks.','Started and finished. That is the whole game.','One less thing in your head.','Progress is progress, even at 2 am.','That counts. Log it and move on.','Small wins stack into a semester.'];
+TIPS.college=['Put deadlines where you will see them: phone lock screen, mirror, door.','If a paper feels huge, write the worst possible first sentence on purpose.','Study next to someone, even silently. Library tables count.'];
+var QUICKS={explorer:['Homework','Clean my room','Get ready','Practice something','Reply to a message'],teen:['Homework','Clean my room','Reply to a message','Get ready','Practice something'],college:['Start my paper','Study for an exam','Email my professor','Do laundry','Plan my week'],adult:['Reply to a message','Clean up','Pay a bill','Make a call','Plan my week']};
+function defDur(m){return m==='explorer'?5:m==='teen'?10:15}
+var SKINS=[{id:'ember',n:'Ember',a:'#FFB547',b:'#FF7A3D',lv:0},{id:'ocean',n:'Ocean',a:'#7ADBFF',b:'#2E8BFF',lv:2},{id:'violet',n:'Violet',a:'#D9A8FF',b:'#8B5CF6',lv:3},{id:'forest',n:'Forest',a:'#9BF0A8',b:'#1FA55A',lv:5},{id:'gold',n:'Gold',a:'#FFE27A',b:'#F2A900',lv:7}];
+function skinOf(p){for(var i=0;i<SKINS.length;i++)if(SKINS[i].id===(p&&p.skin))return SKINS[i];return SKINS[0]}
+var VERSES=[
+ {id:'isa',ref:'Isaiah 41:10',slug:'isaiah',ch:41,quote:'Do not be afraid, for I am with you.',tags:['anxious','overwhelmed','start'],
+  e:'You never have to face a hard first step alone. Jehovah says he is with you.',a:'Jehovah promises to be with you and to help. You are not facing the first step alone.'},
+ {id:'phil',ref:'Philippians 4:6, 7',slug:'philippians',ch:4,quote:'Do not be anxious over anything, but in everything by prayer',tags:['anxious','overwhelmed','sad'],
+  e:'When your worries get loud, you can tell Jehovah about them in prayer and ask for his peace.',a:'Bring the heavy things to Jehovah in your own words, with thanks, and ask for his peace to guard your heart and mind.'},
+ {id:'ps103',ref:'Psalm 103:14',slug:'psalms',ch:103,quote:'he well knows how we are formed',tags:['ashamed','stung','flat','tired'],
+  e:'Jehovah knows exactly how you are made, including how your brain works. He understands.',a:'Jehovah knows how you are built and what you can carry. You can be as patient with yourself as he is with you.'},
+ {id:'prov24',ref:'Proverbs 24:16',slug:'proverbs',ch:24,quote:'may fall seven times, and he will get up again',tags:['ashamed','flat','missed'],
+  e:'Everybody has hard days and setbacks. What counts is getting back up, and you can.',a:'Setbacks come again and again. Getting back up is the point, and it is something you can do today.'},
+ {id:'eccl',ref:'Ecclesiastes 4:9, 10',slug:'ecclesiastes',ch:4,quote:'Two are better than one',tags:['together','focus','sad'],
+  e:'Working with someone nearby helps. Ask a person to sit with you while you start.',a:'Working alongside someone helps, and it helps to have a person who picks you up. Ask someone to sit with you while you start.'},
+ {id:'prov21',ref:'Proverbs 21:5',slug:'proverbs',ch:21,quote:'The plans of the diligent surely lead to success',tags:['start','plan'],
+  e:'A little planning helps a lot. Breaking a job into small steps is a plan.',a:'Planning works. Breaking a big job into small steps is exactly this kind of plan.'},
+ {id:'ps90',ref:'Psalm 90:12',slug:'psalms',ch:90,quote:'Teach us how to count our days',tags:['time','start','plan'],
+  e:'You can ask Jehovah to help you use your time well. A timer you can see helps too.',a:'Ask Jehovah for help using your days wisely. Making time visible, with a timer you can see, is one practical way to do it.'},
+ {id:'ps139',ref:'Psalm 139:14',slug:'psalms',ch:139,quote:'in an awe-inspiring way I am wonderfully made',tags:['strengths','ashamed'],
+  e:'You were made with care. That includes your big ideas, your energy, and your creative brain.',a:'You were made with care, and that includes the creative, fast, intense parts of how you think.'},
+ {id:'cor1',ref:'1 Corinthians 12:18',slug:'1-corinthians',ch:12,quote:'God has arranged each of the body members just as he pleased',tags:['strengths','stung'],
+  e:'Different does not mean less. Every part matters, and so do you.',a:'Different does not mean less. Every part has its place, and nobody has to be the same as everyone else.'},
+ {id:'cor2',ref:'2 Corinthians 12:9',slug:'2-corinthians',ch:12,quote:'my power is being made perfect in weakness',tags:['tired','flat','limits'],
+  e:'You do not have to be strong all by yourself. Asking Jehovah and people for help is part of being strong.',a:'You do not have to be strong on your own. Needing help is not failure, and Jehovah can strengthen you where you feel weak.'}
+];
+function vUrl(v){return 'https://www.jw.org/en/library/bible/nwt/books/'+v.slug+'/'+v.ch+'/'}
+function verseBy(id){for(var i=0;i<VERSES.length;i++)if(VERSES[i].id===id)return VERSES[i]}
+function verseFor(tag,skip){var l=VERSES.filter(function(v){return v.tags.indexOf(tag)>-1});if(!l.length)l=VERSES;return l[(skip||0)%l.length]}
+function verseCard(v,p){var idea=p.mode==='explorer'?v.e:v.a;return '<aside class="verse"><p class="vq">“'+esc(v.quote)+'”</p><p class="vr">'+esc(v.ref)+', New World Translation</p><p class="vi">'+esc(idea)+'</p><a class="lnk" href="'+vUrl(v)+'" target="_blank" rel="noopener">Read the full verse on jw.org</a></aside>'}
+
+var FEELINGS=[
+ {id:'overwhelmed',n:'Overwhelmed',d:'Too much, all at once',doing:'dump',tag:'overwhelmed',kind:'Too much at once is real. I only need to find the next small thing.'},
+ {id:'ashamed',n:'Behind or ashamed',d:'I messed up or I am behind',doing:'friend',tag:'ashamed',kind:'I am not lazy. My brain works differently, and I am still learning what helps me.'},
+ {id:'stung',n:'Stung by someone',d:'A comment or silence hurt',doing:'check',tag:'stung',kind:'The hurt is real. The story my brain adds may be bigger than what actually happened.'},
+ {id:'angry',n:'Angry or frustrated',d:'Hot and tense',doing:'move',tag:'anxious',kind:'It is okay to feel angry. I get to choose what I do next.'},
+ {id:'restless',n:'Wired and restless',d:'Cannot settle',doing:'move',tag:'anxious',kind:'My body has extra energy. That is not a flaw. I can give it somewhere to go.'},
+ {id:'flat',n:'Flat or stuck',d:'No energy, nothing starts',doing:'tiny',tag:'flat',kind:'Some days start slowly. One tiny thing is enough to count.'},
+ {id:'anxious',n:'Worried',d:'Racing thoughts',doing:'senses',tag:'anxious',kind:'Worry is trying to protect me. Right now, in this room, I am okay.'},
+ {id:'sad',n:'Sad or lonely',d:'Heavy and quiet',doing:'reach',tag:'sad',kind:'It is okay to feel sad. I do not have to carry it alone.'}
+];
+var QUICK=['Homework','Clean my room','Reply to a message','Get ready','Practice something'];
+var TRAITS=[
+ {id:'hyperfocus',n:'Hyperfocus',m:'Pick something you love. Set a 45 minute timer, go deep, then stand up and drink water. Set an alarm so you do not skip food or sleep.'},
+ {id:'creativity',n:'Creativity',m:'Pick one problem. Write 10 wild ideas for it in 5 minutes. No judging until the timer ends.'},
+ {id:'humor',n:'Humor',m:'Make one person laugh today, kindly. Notice how it lands.'},
+ {id:'spontaneity',n:'Spontaneity',m:'Do one small unplanned good thing: send a kind text, take a new route, start a game.'},
+ {id:'imagination',n:'Imagination',m:'Describe or sketch a better version of something in your day: your room, a routine, a game.'},
+ {id:'intuition',n:'Intuition',m:'Notice one gut feeling today. Check later: was it right? Your gut might be good data.'},
+ {id:'energy',n:'Energy',m:'Aim your energy at something helpful: a 10 minute cleaning sprint, a walk, helping someone carry something.'},
+ {id:'empathy',n:'Caring about people',m:'Notice someone who seems left out. Sit with them or send them a message.'}
+];
+var TICON={hyperfocus:'target',creativity:'bulb',humor:'smile',spontaneity:'shuffle',imagination:'spark',intuition:'eye',energy:'bolt',empathy:'heart'};
+var CHECKED='November 27, 2026';
+var EVIDENCE=[['Strong','Several controlled trials or reviews agree.'],['Promising','Some trials or reviews support it, with limits.'],['Early or mixed','Small or short studies, or results disagree.'],['Link found','Studies found a connection, which is not proof of cause.'],['Well documented','Described across research and professional sources.'],['Bible principle','From scripture in the New World Translation. This is faith guidance, not a medical claim.'],['Practical advice','Widely recommended by clinicians, but not tested in trials.'],['Clinical idea','A clinician\'s framework with no study behind it.']];
+var SOURCES=[
+ {id:'cbt26',k:'study',t:'A meta-analysis of the intervention effect of cognitive behavioral therapy on adult ADHD',w:'Journal of Affective Disorders, 2026',u:'https://www.sciencedirect.com/science/article/abs/pii/S0165032725025492',use:'CBT results from 14 trials: core symptoms, mood, anxiety and executive function.'},
+ {id:'nma25',k:'study',t:'Short-term and long-term effect of non-pharmacotherapy for adults with ADHD: a systematic review and network meta-analysis',w:'Frontiers in Psychiatry, 2025',u:'https://www.frontiersin.org/journals/psychiatry/articles/10.3389/fpsyt.2025.1516878/full',use:'Compares non-drug treatments in 37 studies and 2,289 adults. CBT came out as the preferred option.'},
+ {id:'lancet25',k:'study',t:'Comparative efficacy and acceptability of pharmacological, psychological, and neurostimulatory interventions for ADHD in adults',w:'The Lancet Psychiatry, 2025',u:'https://www.researchgate.net/publication/387605785_Comparative_efficacy_and_acceptability_of_pharmacological_psychological_and_neurostimulatory_interventions_for_ADHD_in_adults_a_systematic_review_and_component_network_meta-analysis',use:'113 trials in 14,887 adults. Used for the medication and treatment comparison.'},
+ {id:'ost17',k:'study',t:'Meta-analysis of organizational skills interventions for children and adolescents with ADHD',w:'Clinical Psychology Review, 2017',u:'https://pubmed.ncbi.nlm.nih.gov/28088557/',use:'Skills training for organization and time. 12 studies, 1,054 children.'},
+ {id:'chp16',k:'study',t:'Evaluation of a school-based treatment program for young adolescents with ADHD',w:'Journal of Consulting and Clinical Psychology, 2016',u:'https://pubmed.ncbi.nlm.nih.gov/26501496/',use:'Challenging Horizons Program: 326 students in grades 6 to 8.'},
+ {id:'adol',k:'study',t:'Review of school-based supports for adolescents with ADHD',w:'PubMed Central, U.S. National Library of Medicine',u:'https://pmc.ncbi.nlm.nih.gov/articles/PMC4167775',use:'School supports such as IEPs, 504 plans and organization training.'},
+ {id:'str',k:'study',t:'Self-reported strengths, strengths knowledge and strengths use in adults with ADHD',w:'Psychological Medicine',u:'https://www.cambridge.org/core/product/69B7CE4D4D9F370214929ABF53701567/core-reader',use:'200 adults with ADHD and 200 without. Which strengths they rated higher, and how using strengths relates to well-being.'},
+ {id:'sc22',k:'study',t:'The role of self-compassion in the mental health of adults with ADHD',w:'Journal of Clinical Psychology, 2022',u:'https://pmc.ncbi.nlm.nih.gov/articles/PMC9790285/',use:'Low self-compassion helps explain poorer mental health in adults with ADHD.'},
+ {id:'sc20',k:'study',t:'Self-compassion and perceived criticism in adults with ADHD',w:'Mindfulness, 2020',u:'https://link.springer.com/article/10.1007/s12671-020-01464-w',use:'1,203 adults. Lower self-compassion, partly explained by perceived criticism.'},
+ {id:'rs26',k:'study',t:'The lived experience of rejection sensitivity in ADHD: a qualitative exploration',w:'PLOS ONE, January 2026',u:'https://pmc.ncbi.nlm.nih.gov/articles/PMC12822938',use:'Rejection sensitivity and emotional dysregulation. Source of the "up to 70% of adults" estimate, which the paper cites from earlier work.'},
+ {id:'moz19',k:'study',t:'Listening to Mozart improves current mood in adult ADHD: a randomized controlled pilot study',w:'Frontiers in Psychology, 2019',u:'https://pmc.ncbi.nlm.nih.gov/articles/PMC6529778',use:'40 adults with ADHD. Ten minutes of music lowered negative mood versus silence. A small pilot.'},
+ {id:'bgm24',k:'study',t:'Listening habits and subjective effects of background music in young adults with and without ADHD symptoms',w:'Frontiers in Psychology, 2024',u:'https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2024.1508181/full',use:'Survey of 434 people aged 17 to 30 about using music for focus and feelings.'},
+ {id:'ex25',k:'study',t:'The effects of physical activity interventions on the core symptoms of ADHD in adults: a systematic review and meta-analysis',w:'ScienceDirect, 2025',u:'https://www.sciencedirect.com/science/article/pii/S1755296625000560',use:'Exercise in adults with ADHD. Evidence is still limited.'},
+ {id:'dig1',k:'study',t:'Multicenter randomized trial of a digital therapeutic game for executive function in children with ADHD',w:'npj Digital Medicine, 2026',u:'https://www.nature.com/articles/s41746-026-02721-3',use:'122 children, 4 weeks, compared with a sham program.'},
+ {id:'dig2',k:'study',t:'Adaptive game-based digital cognitive interventions in children with ADHD: a GRADE-assessed meta-analysis of randomized trials',w:'Child Psychiatry and Human Development, 2026',u:'https://link.springer.com/article/10.1007/s10578-026-02144-x',use:'Concludes that the evidence for game-based programs is still uncertain.'},
+ {id:'dig3',k:'study',t:'Effectiveness of different digital interventions on symptoms for children and adolescents with ADHD: a network meta-analysis',w:'Frontiers in Psychiatry, 2026',u:'https://www.frontiersin.org/journals/psychiatry/articles/10.3389/fpsyt.2026.1747368/full',use:'Compares digital approaches. Results differ by outcome.'},
+ {id:'bd2',k:'study',t:'You Are Not Alone: Designing Body Doubling for ADHD in Virtual Reality',w:'arXiv preprint, 2025 (not yet peer reviewed)',u:'https://arxiv.org/abs/2509.12153',use:'Notes that earlier work found no conclusive effectiveness for body doubling.'},
+ {id:'apa24',k:'org',t:'Emotional dysregulation is part of ADHD. See how psychologists are helping',w:'American Psychological Association, Monitor on Psychology, 2024',u:'https://www.apa.org/monitor/2024/04/adhd-managing-emotion-dysregulation',use:'Emotion dysregulation appears in all ADHD types and is treatable.'},
+ {id:'bd1',k:'org',t:'What is body doubling, and can it help with ADHD?',w:'Cleveland Clinic',u:'https://health.clevelandclinic.org/body-doubling-for-adhd',use:'Plain-language explanation of working alongside another person.'},
+ {id:'tb',k:'org',t:'ADHD and "time blindness"',w:'Understood.org',u:'https://www.understood.org/en/articles/adhd-time-blindness',use:'What time blindness is and strategies for working with it.'},
+ {id:'kcl',k:'org',t:'ADHD may boost entrepreneurship for some men, but women face additional barriers',w:'King\'s College London, August 2026',u:'https://www.kcl.ac.uk/news/adhd-may-boost-entrepreneurship-for-some-men-but-women-face-additional-barriers',use:'A caution: a strengths advantage is not automatic for everyone.'},
+ {id:'strsum',k:'news',t:'ADHD strengths tied to better wellbeing',w:'Psychiatrist.com',u:'https://www.psychiatrist.com/news/adhd-strengths-tied-to-better-wellbeing',use:'Plain-language summary of the strengths study.'},
+ {id:'bgmsum',k:'news',t:'How music helps ADHD minds focus and feel',w:'Psychiatrist.com',u:'https://psychiatrist.com/news/how-music-helps-adhd-minds-focus-and-feel',use:'Plain-language summary of the music survey.'},
+ {id:'exev',k:'news',t:'Exercise as an ADHD intervention: what two recent meta-analyses tell us',w:'ADHD Evidence',u:'https://adhdevidence.org/blog/exercise-as-an-adhd-intervention-what-two-recent-meta-analyses-tell-us',use:'Summary of exercise reviews: small gains on symptom scales, moderate on thinking tests.'},
+ {id:'sleep',k:'news',t:'Both exercise and regular bedtimes reduce ADHD prevalence, severity in adolescents',w:'CHADD, summarizing Psychiatry Advisor, February 2026',u:'https://chadd.org/adhd-in-the-news/both-exercise-and-regular-bedtimes-reduce-adhd-prevalence-severity-in-adolescents/',use:'Summary of a study linking steady bedtimes and activity with lower ADHD odds in teens.'},
+ {id:'lancetsum',k:'news',t:'Adult ADHD treatment: what the 2025 evidence actually shows',w:'Palo Alto ADHD (clinic summary)',u:'https://www.paloaltoadhd.com/post/adult-adhd-treatment-evidence-2025',use:'A physician-written summary of the Lancet Psychiatry analysis.'}
+];
+SOURCES.push(
+ {id:'orebro',k:'news',t:'Regular exercise linked to better sleep and fewer ADHD symptoms',w:'News-Medical, on an Orebro University randomized trial, December 2025',u:'https://www.news-medical.net/news/20251201/Regular-exercise-linked-to-better-sleep-and-fewer-ADHD-symptoms.aspx',use:'A 3-month exercise program for adults with ADHD. Sleep, quality of life and symptoms improved.'},
+ {id:'rs24',k:'study',t:'From ADHD to well-being: the role of rejection sensitivity in college life',w:'European Psychiatry, 2024',u:'https://pmc.ncbi.nlm.nih.gov/articles/PMC11859226/',use:'College students: ADHD scores linked to rejection sensitivity, and savoring good moments softened the link.'},
+ {id:'cbtfun',k:'study',t:'Cognitive behavioral therapy effects on global functioning, domain-specific functioning, and quality of life in adult ADHD: a comprehensive meta-analysis',w:'Behaviour Research and Therapy, 2026',u:'https://www.researchgate.net/publication/403458387_Cognitive_Behavioral_Therapy_Effects_on_Global_Functioning_Domain-Specific_Functioning_and_Quality_of_Life_in_Adult_ADHD_A_Comprehensive_Meta-Analysis',use:'CBT and everyday functioning, with results that varied across studies.'}
+);
+function srcById(id){for(var i=0;i<SOURCES.length;i++)if(SOURCES[i].id===id)return SOURCES[i]}
+function srcLinks(ids){
+ if(!ids||!ids.length)return '<p class="muted small">No study behind this one. It is a clinician\'s idea that many people say fits them.</p>';
+ return '<div class="src small"><b>Where this comes from</b><ul class="plain">'+ids.map(function(i){var x=srcById(i);return '<li><a href="'+x.u+'" target="_blank" rel="noopener">'+esc(x.t)+'</a> <span class="muted">('+esc(x.w)+')</span></li>'}).join('')+'</ul></div>';
+}
+var LESSONS=[
+ {id:'start',t:'Why starting is the hardest part',ev:'Clinical idea',src:[],
+  e:'Your brain gets going when something is fun, new, a little scary, or due really soon. Just being important does not switch it on. That is not laziness. It is how your brain works. So we make the first step tiny, put a timer on it, or turn it into a game.',
+  a:'ADHD changes how the brain handles motivation and effort. Interest, novelty, challenge and urgency tend to switch it on, while "this is important" often does not. That is why a boring task can get done at 11:58 pm. It is wiring, not character. Work with it: make the first step new, tiny, timed or shared. The "interest-based nervous system" idea comes from clinician William Dodson. It is not an official diagnosis term and no study is behind it, but it matches what many people describe.',
+  tr:'Pick one boring task. Add one spark: a timer race, a song, or someone nearby.'},
+ {id:'time',t:'Making time visible',ev:'Practical advice',src:['tb'],
+  e:'Lots of kids and adults with ADHD cannot feel time passing. Ten minutes and an hour can feel the same. A timer that shows time shrinking helps you see it.',
+  a:'Many people with ADHD find it hard to sense time passing, so ten minutes and an hour can feel alike until it is too late. A visual countdown makes time something you can see. This is common clinical advice rather than a trial-tested method, but many people find it helps. Guess first, then check. Your guesses get better.',
+  tr:'Guess how long 3 tasks will take. Time them. Add a buffer to your next guess.'},
+ {id:'tiny',t:'Shrinking the first step',ev:'Promising',src:['ost17','chp16'],
+  e:'Big jobs look like a blur. Shrink the first step until it takes less than two minutes. Starting changes how the whole thing feels.',
+  a:'Big tasks look like a blur. Shrink the first step until it takes under two minutes. Starting changes how the rest feels. Skills training for organization and planning helped children with ADHD in a review of 12 trials, with the clearest gain in parent-rated attention. A year-long school program for young teens improved organization, time management and homework problems.',
+  tr:'Take one task and shrink it until the first step feels almost silly.'},
+ {id:'double',t:'Body doubling: an experiment',ev:'Early',src:['bd1','bd2'],
+  e:'Some people focus better with someone nearby, even if they are doing different things. Try it three times and see if it works for you.',
+  a:'Working near someone, in person, on a call or with a virtual buddy, helps some people start and keep going. The research is early: reviews describe no conclusive evidence yet, and some people focus worse with company. So treat it as an experiment. Ember tracks your focus ratings with and without a buddy so you can see your own answer.',
+  tr:'Do one focus session alone and one with the buddy on. Rate both.'},
+ {id:'move',t:'Move your body first',ev:'Promising',src:['ex25','exev'],
+  e:'Moving your body for a few minutes can help your brain get ready to focus. Jump, stretch, walk, dance.',
+  a:'Reviews found exercise gave a small improvement on ADHD symptom scales and a moderate one on thinking tests. In the reviews summarized by ADHD Evidence, yoga and tai chi showed small to moderate gains and ordinary aerobic exercise smaller ones. Evidence in adults is still limited, and exercise is not a replacement for treatment, but it is a free tool. Short bursts before hard work are worth testing.',
+  tr:'Move for 5 minutes before your next focus session. Notice the difference.'},
+ {id:'sleep',t:'Sleep and ADHD',ev:'Link found',src:['sleep'],
+  e:'Tired brains have a harder time focusing. A steady bedtime and getting some daylight in the morning really help.',
+  a:'ADHD and sleep problems often travel together. A 2026 study linked steadier bedtimes and daily activity with lower odds of ADHD in teens. That is a link, not proof, but a steady schedule is cheap to try. Morning daylight and screens out of bed help many people.',
+  tr:'Pick a wind-down cue and one fixed wake-up time this week.'},
+ {id:'emo',t:'Emotions are part of ADHD too',ev:'Well documented',src:['apa24','rs26'],
+  e:'ADHD is not only about focus. Big feelings that rush in fast are common too. It is not bad behavior. It is part of how ADHD can work, and there are tools for it, like the Reset tab.',
+  a:'ADHD is more than attention. Strong, fast feelings and trouble settling after being upset are common. The diagnostic manual lists emotional dysregulation as an associated feature, researchers say it is often overlooked, and it shows up in all three types of ADHD. It is treatable. Naming a feeling, moving your body and self-compassion are skills you can practice.',
+  tr:'Next time a big feeling hits, use Reset and notice how heavy it felt before and after.'},
+ {id:'shame',t:'The rejection sting and self-kindness',ev:'Promising',src:['sc22','sc20','rs26'],
+  e:'ADHD can make feelings extra big, especially when someone seems upset with you. The feeling is real. Your brain may also add a story that is bigger than what happened. Talk to yourself like you would to a good friend.',
+  a:'Intense emotions are common in ADHD, and one recent paper cites estimates of up to 70% of adults. The sting of criticism or rejection can be sharp. Adults with ADHD also tend to perceive more criticism and show lower self-compassion, and low self-compassion is linked to worse mental health. Self-compassion can be practiced: speak to yourself the way you would to a friend.',
+  tr:'Next time you mess up, say out loud what you would tell a friend.'},
+ {id:'music',t:'Music: helper or distraction?',ev:'Early',src:['bgm24','bgmsum','moz19'],
+  e:'Lots of people with ADHD use music to focus and to feel better. It can help with easy or boring jobs. For tricky jobs it can get in the way. Test both and see.',
+  a:'In a survey of 434 people aged 17 to 30, those with ADHD symptoms leaned on music more to focus and manage feelings. In a small randomized pilot, ten minutes of music lowered sad and hopeless mood in adults with ADHD compared with silence. Music can also use up mental room on complex tasks, so it may help with dull jobs and hurt on tricky ones. Test it yourself.',
+  tr:'Do one easy task with music, and one hard task with and without it. Rate each.'},
+ {id:'cbt',t:'What CBT is and why it helps',ev:'Strong',src:['cbt26','nma25'],
+  e:'CBT is a kind of coaching with a therapist where you learn skills for planning, focusing and thinking kind thoughts about yourself. Studies show it helps many people with ADHD. Ask a parent or doctor if it could help you.',
+  a:'Cognitive behavioral therapy for ADHD teaches practical skills: planning, breaking tasks down, handling distraction, and changing unhelpful thoughts like "I am just lazy." A 2026 review of 14 trials found benefits for core ADHD symptoms, mood, anxiety and executive function, and a 2025 comparison of non-drug treatments ranked CBT as the preferred option for adults. A therapist who knows ADHD can tailor it to you.',
+  tr:'Write down one unhelpful thought you often have, like "I always mess up." Write a fairer version next to it.'},
+ {id:'school',t:'School and homework supports',ev:'Promising',src:['chp16','adol'],
+  e:'Teachers can help in ways like extra time, short breaks, or a quieter spot. You can ask, or ask a parent to ask. Programs that teach organizing and planning helped kids your age.',
+  a:'School is where ADHD often shows up most. A year-long program for middle schoolers improved organization, time management and homework problems, with small gains in grades. In the US, students can ask about an IEP or a 504 plan for supports such as extra time, breaks or a quiet place. A parent or counselor can start that conversation.',
+  tr:'Pick one thing that would make school easier, like written steps or a short break. Ask for it.'},
+ {id:'apps',t:'Brain games and apps',ev:'Early or mixed',src:['dig1','dig2','dig3'],
+  e:'Some games made for ADHD are being tested. Early results are mixed, so they are extras and not a cure. Ember is a helper tool too.',
+  a:'Game-style digital programs are being tested, mostly in children. One 2026 trial of 122 children found improvement over a sham program in 4 weeks, but a 2026 meta-analysis concluded the evidence is still uncertain. Many trials are short. Ember is a support tool and not a treatment, so treat any app as an add-on and not a replacement for care.',
+  tr:'Pick one app you use. After a week ask: did my life get easier, or only my score?'},
+ {id:'ask',t:'Telling people what helps',ev:'Practical advice',src:['adol'],
+  e:'You can tell teachers, parents or friends what helps you, like "I do better with written steps" or "Can you sit with me?" People can only help when they know.',
+  a:'Say what helps in plain words: "I do better with written steps," "Can you sit with me while I start?" Teachers, employers and family can adjust a lot once they know. Many schools offer supports such as extra time or short breaks.',
+  tr:'Write one sentence that starts with "It helps me when..." and share it with one person.'},
+ {id:'doctor',t:'Doctors, medication and skills',ev:'Strong',src:['lancet25','lancetsum','nma25','cbt26'],
+  e:'ADHD is real and there are treatments. A doctor can talk about what is right for you. Skills like the ones in Ember help too, because medicine alone does not teach organization.',
+  a:'ADHD is real, medical and treatable. In a 2025 analysis of 113 trials in adults, stimulants and atomoxetine had the clearest short-term benefit for core symptoms, and CBT-style therapy also helps. Skills still matter, because medication does not teach organization. Decisions about medication belong to you, your doctor and, for younger people, a parent or guardian. Ember cannot diagnose or advise on medication.',
+  tr:'Write down 3 questions for your next doctor visit.'}
+];
+function lessonById(id){for(var i=0;i<LESSONS.length;i++)if(LESSONS[i].id===id)return LESSONS[i]}
+lessonById('move').src.push('orebro');lessonById('sleep').src.push('orebro');lessonById('shame').src.push('rs24');lessonById('cbt').src.push('cbtfun');
+SOURCES.push(
+ {id:'disc1',k:'study',t:'Emerging adults, identity and disclosure of ADHD in social relationships',w:'Penn State, qualitative study',u:'https://pure.psu.edu/en/publications/emerging-adults-identity-and-disclosure-of-adhd-in-social-relatio/',use:'How young adults with ADHD decide who to tell, and why.'},
+ {id:'disc2',k:'study',t:'Understanding disclosure decisions in parents of children with ADHD',w:'Child Psychiatry and Human Development, 2025',u:'https://link.springer.com/article/10.1007/s10578-025-01863-x',use:'Parents weigh who to tell, stigma, support and identity.'},
+ {id:'stig',k:'study',t:'ADHD Stigma Questionnaire in adolescents ages 11 to 19',w:'PubMed Central',u:'https://pmc.ncbi.nlm.nih.gov/articles/PMC2902633',use:'Teens report disclosure concerns and self-stigma.'},
+ {id:'coll1',k:'study',t:'Academic outcomes of college students with ADHD and predictors of success',w:'PubMed Central',u:'https://pmc.ncbi.nlm.nih.gov/articles/PMC8797030',use:'Lower GPAs on average, and what predicted better results.'},
+ {id:'coll2',k:'study',t:'Predictors of academic performance among college students with and without ADHD',w:'Journal of Attention Disorders, via PubMed Central',u:'https://pmc.ncbi.nlm.nih.gov/articles/PMC6209537',use:'Many students do not use services, and common accommodations have mixed evidence.'},
+ {id:'work1',k:'study',t:'Strengths and challenges to embrace ADHD in employment: a systematic review',w:'Neurodiversity, 2024',u:'https://journals.sagepub.com/doi/10.1177/27546330241287655',use:'Review of 79 studies on work, fit and support.'},
+ {id:'mask1',k:'study',t:'Manifestation of ADHD in girls, from young adults with lived experience',w:'British Journal of Psychiatry, 2025',u:'https://orca.cardiff.ac.uk/id/eprint/181397/1/S0007125025103760a.pdf',use:'Masking, compensating and socially oriented symptoms in girls.'},
+ {id:'mask2',k:'study',t:'Lived experiences of women with late-diagnosed ADHD',w:'Scientific Reports, via PubMed Central',u:'https://pmc.ncbi.nlm.nih.gov/articles/PMC12218314/',use:'Girls are less likely to be referred, so diagnosis often comes late.'},
+ {id:'comor1',k:'study',t:'Adult ADHD and comorbid anxiety and depressive disorders: a review',w:'Frontiers in Psychiatry, 2025',u:'https://pmc.ncbi.nlm.nih.gov/articles/PMC12179154/',use:'How often anxiety and depression show up with ADHD.'},
+ {id:'comor2',k:'study',t:'Effects of ADHD and ADHD medications on depression and anxiety in children and adolescents',w:'Journal of Psychiatric Research, 2025',u:'https://pubmed.ncbi.nlm.nih.gov/39740618/',use:'Meta-analysis of 33 studies on medication and depression or anxiety.'}
+);
+LESSONS.push(
+ {id:'tell',t:'Telling people about your ADHD',ev:'Early or mixed',src:['disc1','disc2','stig'],
+  e:'You get to choose who knows. Start with one safe person. You can say it simply: "My brain works differently, and this is what helps me."',
+  a:'Deciding who to tell is a real decision, and it is not all or nothing. Studies find that fear of judgment shapes the choice, and that disclosure is something people revisit, person by person. You can tell one safe person, tell a school or boss only what they need, or tell no one yet.',
+  tr:'Write one sentence about ADHD in your own words, starting with "What helps me is...". Say it to one safe person this week.'},
+ {id:'college',t:'Making college work',ev:'Early or mixed',src:['coll1','coll2'],
+  e:'When you are older, schools have offices that help students with ADHD. Asking for help is a smart move, not a weakness.',
+  a:'On average, college students with ADHD earn lower GPAs than classmates. Better results were linked with stronger executive skills, fewer depressive symptoms, and having had supports before and during college. Many students never use the services they could, and common accommodations like extra time have mixed evidence, so pair them with skills like planning and self-checking.',
+  tr:'Find your school\'s disability or accessibility office page. Write down one thing to ask them, or put the first step in Today.'},
+ {id:'work',t:'Making work work',ev:'Early or mixed',src:['work1'],
+  e:'Grown-ups with ADHD do best in jobs that fit how they work. That is something to look for when you are older.',
+  a:'A review of 79 studies found that fit between the person and the job, plus accommodations and a supportive workplace, mattered a lot, and it also found real strengths. Think about what you need (quiet, deadlines, variety, clear written instructions) and what you could ask for.',
+  tr:'Write down two conditions where you work best and one small request that would help. Practice saying it in one sentence.'},
+ {id:'mask',t:'Masking: hiding it costs energy',ev:'Early or mixed',src:['mask1','mask2'],
+  e:'Some kids work extra hard to hide ADHD so no one notices. It is tiring. You do not have to hide to be okay.',
+  a:'Young women describe girls with ADHD as often showing more inward and social symptoms, and working hard to mask and compensate, which can make ADHD less visible. Girls are also less likely to be referred, so diagnosis often comes late. Masking can look like coping while hiding real effort.',
+  tr:'Notice one place you hide your struggle. Ask yourself what it costs, and what one small honest ask could be.'},
+ {id:'mood',t:'When ADHD travels with worry or low mood',ev:'Well documented',src:['comor1','comor2'],
+  e:'Lots of people with ADHD also feel worried or sad a lot. That is common, and it is not your fault. Tell a grown-up you trust.',
+  a:'Anxiety and depression are the most common companions of ADHD, and rates vary a lot between studies. One review of children and teens found lower depression risk in those taking stimulants, but studies like this cannot prove cause. If worry or sadness is heavy or lasting, tell a doctor everything, because treating only one part can miss the rest. If you ever feel hopeless or unsafe, tell a trusted adult now, or call or text 988 in the US.',
+  tr:'Try a Reset when worry or sadness shows up, and notice how heavy it feels before and after. If it stays heavy for days, tell someone you trust.'}
+);
+LESSONS.push({id:'lean',t:'Leaning on Jehovah and your congregation',ev:'Bible principle',src:[],faith:true,
+ e:'When things feel too big, you can pray to Jehovah and tell someone you trust. You were never meant to carry it alone.',
+ a:'In hard times, the Bible points to two kinds of help: telling Jehovah everything in prayer, and letting trusted people near you help. Both are practical. Neither means you failed.',
+ tr:'Say a short prayer about the one thing weighing on you most. Then tell one trusted person in your family or congregation one thing that would help.'});
+function lessonOk(p,l){return !l.faith||p.faith}
+function visLessons(p){return LESSONS.filter(function(l){return lessonOk(p,l)})}
+SOURCES.push(
+ {id:'pc1',k:'org',t:'How to adapt the Pomodoro Technique for ADHD',w:'Psych Central',u:'https://www.psychcentral.com/adhd/how-to-adapt-the-pomodoro-technique-adhd',use:'Explains the method and ways to adjust the timing for ADHD. It is a practical guide, not a trial.'},
+ {id:'ric1',k:'org',t:'How to thrive with adult ADHD (Laura Knouse, CBT strategies)',w:'University of Richmond Magazine',u:'https://magazine.richmond.edu/article/-/27673/how-to-thrive-with-adult-adhd.html',use:'A CBT researcher describes Pomodoro as pairing a work chunk with a short reward break.'}
+);
+LESSONS.push({id:'pomo',t:'Pomodoro: short bursts with breaks',ev:'Practical advice',src:['pc1','ric1'],
+ e:'Work for a short time, then take a short break. Try 10 minutes of work and a 5-minute break. Use the Focus timer.',
+ a:'The Pomodoro method pairs a timed block of work, classically 25 minutes, with a short break. Nobody has run good trials of it for ADHD specifically, so treat it as an experiment. Clinicians suggest adapting it: shorter blocks if 25 feels long, a timer that stops just before your attention usually drops, and the "I only have to do this for this long" trick to get started.',
+ tr:'Pick one small task. In Focus, set 10 minutes, work until it ends, then take a 5-minute break. Did it feel easier or harder than usual?'});
+var GLY={
+ spark:'<path class="acc" d="M12 3l2.2 6.3L21 12l-6.8 2.7L12 21l-2.2-6.3L3 12l6.8-2.7z"/>',
+ heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+ clock:'<circle cx="12" cy="13" r="8"/><path d="M12 8v5l3 2M9 3h6"/>',
+ flag:'<path d="M6 21V4M6 4h11l-2 4 2 4H6"/>',
+ box:'<rect x="4" y="6" width="16" height="13" rx="2"/><path d="M4 10h16"/>',
+ steps:'<path d="M3 20h5v-5h5v-5h5V5h3"/>',
+ check:'<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>',
+ far:'<path d="M2 20l7-11 4 6 3-4 6 9z"/>',
+ people:'<circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20c0-4 3-6 6-6s6 2 6 6M15 14c3 0 6 1.5 7 5"/>',
+ cloud:'<path d="M7 18a4 4 0 0 1 0-8 5 5 0 0 1 9.5-1A4.5 4.5 0 0 1 17 18z"/>',
+ sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
+ chat:'<path d="M4 5h16v11H9l-5 4z"/>',
+ music:'<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+ run:'<circle cx="14" cy="4" r="2"/><path d="M8 21l3-6-3-3 4-3 3 3 3 1M11 15l4 2 1 4"/>',
+ moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+ book:'<path d="M4 5h7v15H4zM13 5h7v15h-7z"/>',
+ phone:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
+ mask:'<path d="M3 8c3-2 6-2 9-1 3-1 6-1 9 1-.5 6-4 10-9 10S3.5 14 3 8z"/><path d="M8 11h2M14 11h2"/>',
+ hands:'<path d="M9 21v-9l3-8 3 8v9M9 12H5l2 5M15 12h4l-2 5"/>',
+ repeat:'<path d="M4 12a8 8 0 0 1 14-5M18 3v4h-4M20 12a8 8 0 0 1-14 5M6 21v-4h4"/>',
+ target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" class="acc"/>',
+ bulb:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/>',
+ smile:'<circle cx="12" cy="12" r="9"/><path d="M8 14c1 2 3 3 4 3s3-1 4-3M9 9.5h.01M15 9.5h.01"/>',
+ bolt:'<path class="acc" d="M13 2L5 14h6l-1 8 9-13h-6z"/>',
+ eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+ shuffle:'<path d="M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3"/>',
+ coffee:'<path d="M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 10h2a2 2 0 0 1 0 4h-2M8 3v3M12 3v3"/>'
+};
+var ILL={
+ start:[['spark','New'],['heart','Interesting'],['clock','Urgent'],['flag','A challenge']],
+ tiny:[['box','Big task'],['steps','Tiny steps'],['check','Done']],
+ time:[['clock','Now'],['far','Later feels fuzzy'],['clock','Bring it close']],
+ pomo:[['clock','Short burst'],['coffee','Short break'],['repeat','Repeat']],
+ double:[['people','Someone nearby'],['steps','Start together'],['check','Stay on track']],
+ emo:[['cloud','Big feeling'],['heart','Pause'],['sun','It passes']],
+ shame:[['heart','Be kind'],['chat','Tell someone'],['sun','Try again']],
+ music:[['music','Pick a song'],['clock','Test it'],['heart','Notice']],
+ move:[['run','Move'],['moon','Sleep better'],['sun','Feel better']],
+ sleep:[['sun','Same wake time'],['book','Wind down'],['moon','Sleep']],
+ apps:[['phone','A tool'],['clock','Short use'],['check','Test it']],
+ cbt:[['chat','A coach'],['steps','Practice'],['check','Real life']],
+ school:[['book','Make a plan'],['people','Ask for help'],['check','Do it']],
+ ask:[['chat','One sentence'],['people','Safe person'],['check','Support']],
+ doctor:[['chat','Ask'],['book','Learn options'],['heart','Decide together']],
+ mask:[['mask','Hiding'],['cloud','Tiring'],['chat','Honest ask']],
+ mood:[['cloud','Worry or low'],['chat','Tell someone'],['sun','Support']],
+ tell:[['chat','One sentence'],['people','Safe person'],['heart','Your choice']],
+ college:[['book','Find the office'],['chat','Ask'],['check','Use supports']],
+ work:[['flag','Good fit'],['chat','Ask'],['check','Thrive']],
+ str:[['spark','Spot a strength'],['target','Aim it'],['check','Use it today']],
+ pb:[['spark','Try one thing'],['clock','Give it a few days'],['check','Keep what helps']],
+ lean:[['hands','Pray'],['people','Tell someone'],['heart','Not alone']]
+};
+var BIG={
+ time:'<svg class="big" viewBox="0 0 320 110" role="img" aria-label="Three circles shrinking: now is big and clear, next week is smaller, next month is tiny"><circle cx="55" cy="45" r="30" fill="var(--ember)"/><circle cx="160" cy="45" r="19" fill="var(--ember)" opacity=".6"/><circle cx="262" cy="45" r="9" fill="var(--ember)" opacity=".3"/><text x="55" y="100" text-anchor="middle" font-size="13">Now</text><text x="160" y="100" text-anchor="middle" font-size="13">Next week</text><text x="262" y="100" text-anchor="middle" font-size="13">Next month</text></svg>',
+ tiny:'<svg class="big" viewBox="0 0 320 110" role="img" aria-label="A staircase of five small steps with a flame on the first one"><path d="M20 95h50V78h50V61h50V44h50V27h60" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/><path d="M40 90c-6-6-6-12-1-18 1 4 3 5 6 5 0-4 1-7 3-10 3 5 6 9 3 16-2 4-8 7-11 7z" fill="var(--ember)"/><text x="215" y="106" text-anchor="middle" font-size="13">Tiny steps beat one giant leap</text></svg>'
+};
+function ico(n,c){return '<svg '+(c?'class="'+c+'" ':'')+'viewBox="0 0 24 24" aria-hidden="true">'+(GLY[n]||GLY.spark)+'</svg>'}
+function illHtml(id){
+ var a=ILL[id];if(!a)return '';
+ return (BIG[id]||'')+'<div class="ill" role="img" aria-label="Picture summary: '+esc(a.map(function(x){return x[1]}).join(', then '))+'">'+a.map(function(x,i){return (i?'<span class="arr" aria-hidden="true">&rsaquo;</span>':'')+'<figure>'+ico(x[0])+'<figcaption>'+esc(x[1])+'</figcaption></figure>'}).join('')+'</div>';
+}
+var TRACKS=[
+ {id:'start',n:'Starting and finishing',d:'Why starting is hard, tiny steps, time, working with others',l:['start','tiny','time','pomo','double']},
+ {id:'feel',n:'Feelings and self-kindness',d:'Big feelings, the rejection sting, music',l:['emo','shame','music','mask','mood','lean']},
+ {id:'body',n:'Body, brain and tools',d:'Movement, sleep, apps and games',l:['move','sleep','apps']},
+ {id:'help',n:'Getting support',d:'Therapy, school, asking for help, doctors',l:['cbt','school','ask','doctor','tell']},
+ {id:'life',n:'School and work',d:'College supports and finding a good job fit',l:['college','work']}
+];
+var DEEP={
+ start:{deep:['Four sparks that tend to switch the ADHD brain on: novelty (something new), interest (tie it to something you love), urgency (a real or agreed deadline) and challenge (a race or a score).','These four come from Dodson\'s clinical framework, so treat them as experiments, not rules.'],think:'Which spark works best for you: new, interesting, urgent or a challenge?'},
+ tiny:{deep:['In the review of skills training for children, parents saw larger changes in attention (g = 0.56) than teachers did (g = 0.26). Effects were real but modest, and skills need practice.','In the school program for young teens, organization and time management improved compared with usual care, while grade gains were small.'],think:'What is the smallest first step you can think of for something you have been avoiding?'},
+ time:{deep:['Russell Barkley, who coined "time blindness," also calls it "temporal myopia": the farther away something is, the harder it is to picture.','That is why a deadline next week feels unreal. Bring it closer: a countdown, a check-in date with someone, or a timer for just the next step.'],think:'Which part of your day do you most often run out of time in?'},
+ double:{deep:['Experts quoted by Cleveland Clinic describe body doubling as a form of "external executive functioning": someone else\'s presence helps you start and stay on track.','A 2025 preprint calls the research thin and notes some people with ADHD feel uneasy with another person watching. Virtual and AI versions are being tested.'],think:'Do you focus better alone, with someone in the room, or on a call?'},
+ emo:{deep:['The APA reports that people with the combined type of ADHD appear to be at the greatest risk of emotional symptoms.','The APA also reports that the role of stimulant medication for emotional symptoms is less clear than for attention, which is one reason skills like Reset matter.'],think:'What are your early warning signs that a big feeling is coming?'},
+ shame:{deep:['In a small qualitative study, people described rejection sensitivity in three themes: masking, withdrawal and body sensations.','In a student survey, the ability to savor good moments softened the link between ADHD traits and rejection sensitivity. Noticing what went well may be a skill worth practicing.'],think:'Who is someone you feel safe being honest with?'},
+ music:{deep:['In the survey, people with higher anxiety, with or without ADHD, were more likely to use music during low-effort activities.','Researchers note that people differ in how much stimulation they need to do their best, which is why your own test beats a rule.'],think:'What music helps you start, and what music helps you calm down?'},
+ move:{deep:['In a Swedish randomized trial, adults with ADHD who did a 12-week exercise program had fewer ADHD symptoms, better sleep and better quality of life. Only 41 people finished it, so it is encouraging but small.','The adult reviews are limited, so enjoy-it-and-keep-it-up is a better plan than a perfect workout.'],think:'What kind of movement do you actually enjoy?'},
+ sleep:{deep:['In the Swedish exercise trial, sleep improved along with symptoms, so movement and sleep may help each other.','A steady schedule is the cheapest thing to test: same wake-up time, a wind-down cue, and morning light.'],think:'What helps you wind down: music, a shower, a book, a chat?'},
+ apps:{deep:['A 2026 network meta-analysis of children found different tools helped different outcomes: neurofeedback for attention, computer tasks for hyperactivity, and mobile games for executive function.','The 2026 trial used daily sessions for about 4 weeks against a matched sham. Short trials cannot tell us what happens over years.'],think:'What do you hope an app will do for you, and is that realistic?'},
+ cbt:{deep:['In the 2026 review, pure CBT with no add-ons showed larger effects on core symptoms (SMD = -0.51) and executive function (SMD = -0.56).','A 2026 meta-analysis also found moderate to large effects of CBT on overall functioning in adults, with results that varied between studies.'],think:'What would you want to practice with a coach?'},
+ school:{deep:['The adolescent review notes that organization problems are common and unlikely to be fixed by medication alone, so school programs target organization directly.','At college, the disability or accessibility services office is usually where accommodations are arranged. (This is a practical note, not a study finding.)'],think:'What is one thing at school or work that eats your energy?'},
+ ask:{deep:['In the US, supports at school are often set up through plans such as an IEP or a 504 plan.','Start with the person easiest to tell. One clear sentence is enough.'],think:'Who would be easiest to tell first?'},
+ doctor:{deep:['The 2025 analysis compared pills, therapy and brain stimulation. Most of the evidence covers about 12 weeks, so long-term questions are best answered with your own doctor.','A separate 2026 Lancet Psychiatry analysis looked at how effects change with dose, which is a decision for you and your doctor, not an app.'],think:'What would you want to ask a doctor?'}
+};
+DEEP.pomo={deep:['Psych Central notes that for people with ADHD, shifting into focus may take longer, so the classic 25 minutes may not fit everyone. The suggestion is to find when your attention usually fades and stop just before it.','A CBT researcher describes the method as pairing work with a reward: a chunk of focused time, then a short break.','Some people find the break pulls them out of focus. If that is you, try a longer block or a break that is easy to end. This is one for your own experiment log.'],think:'How long can you work before your mind wanders? Try a timer just under that.'};
+DEEP.lean={deep:['Prayer can be plain and personal. You can name the exact thing: the assignment, the mood, the argument.','Asking a mature friend or family member for help is wise. Pair it with a concrete request, such as "Can you sit with me for 20 minutes while I start?"'],think:'Who is one person who makes hard days lighter?'};
+DEEP.tell={deep:['In a study of 60 young adults with ADHD, many chose who to tell based on fear of judgment, and almost one in five learned from family not to tell.','Parents deciding for a child weighed four goals: helping the child, managing stigma, getting support and expressing identity. Disclosure is rarely one big announcement.'],think:'Who is one safe person, and what is the one thing you want them to know?'};
+DEEP.college={deep:['In a college sample, students with ADHD had lower GPAs (g = -0.46 and -0.63) and used study strategies less often.','Having high school Section 504 accommodations and college academic supports were among the strongest predictors of better outcomes, along with fewer depressive symptoms and stronger executive skills.','Another study found students often do not use available services, and that extended time and strategic seating had weak or unclear evidence.'],think:'Which is harder for you: starting assignments, finishing them, or remembering them?'};
+DEEP.work={deep:['The 79-study review grouped findings into eight themes, including symptoms at work, strengths, person-environment fit, and accommodations and support.','Reported strengths included determination, resilience and empathy. The review says more research is needed on gender and on people with additional diagnoses.'],think:'What kind of work makes you lose track of time in a good way?'};
+DEEP.mask={deep:['In the British Journal of Psychiatry study, 12 young adults (10 women, 2 non-binary) described girls\' ADHD as socially oriented and internalized, with a lot of masking and compensating. It is a small study.','In a survey of 28 women with late-diagnosed ADHD, girls were described as less likely to be referred even with similar or greater difficulties.'],think:'Where do you work hardest to look fine?'};
+DEEP.mood={deep:['One review reports that about 70% of adults with ADHD have another mental health condition, most often anxiety or depression. Estimates of depression range from 18.6% to 53.3%.','In a 2025 meta-analysis of 33 studies in children and teens, pooled risk of depression was lower with stimulant medication (RR = 0.80). That is an association, so talk with a doctor about what is right for you.'],think:'When worry or sadness shows up, what do you do first?'};
+function fdate(ts){try{return new Date(ts).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}catch(e){return ''}}
+function lessonNotes(p,id){return p.log.filter(function(n){return n.l===id})}
+function logItems(p){
+ var a=[];
+ p.log.forEach(function(n,i){a.push({ts:n.ts,k:n.l?'Note on '+(lessonById(n.l)?lessonById(n.l).t:'a lesson'):'My note',txt:n.txt,i:i})});
+ p.journal.forEach(function(j){a.push({ts:j.ts,k:'Strength I used',txt:j.txt,i:-1})});
+ p.exps.forEach(function(e){if(e.result)a.push({ts:e.ts,k:'I tried this: '+(e.result==='helped'?'it helped':e.result==='meh'?'meh':'it did not help'),txt:e.label,i:-1})});
+ p.moods.forEach(function(m){a.push({ts:m.ts,k:'Reset',txt:'Heaviness went from '+m.before+' to '+m.after+'.',i:-1})});
+ a.sort(function(x,y){return y.ts-x.ts});return a;
+}
+function logHtml(p){
+ var items=logItems(p),n=logN;
+ var h='<section class="card"><h2>My log</h2><p>Write anything here, any time. Nothing leaves this device unless you back it up. Come back later to see what you tried and what helped.</p><label for="nn">New note</label><textarea id="nn" maxlength="2000" rows="4" placeholder="What is on your mind? What did you do? What do you want to remember?"></textarea><button class="btn primary" data-act="note" style="margin-top:10px">Save note</button></section>';
+ if(!items.length)return h+'<section class="card warm"><p style="margin:0">Your log is empty for now. Notes, strengths you spotted, experiments and resets all land here.</p></section>';
+ h+='<section class="card"><h3>Looking back</h3><ul class="plain">'+items.slice(0,n).map(function(x){return '<li style="margin-bottom:12px"><span class="muted small">'+fdate(x.ts)+' · '+esc(x.k)+'</span><br>'+esc(x.txt)+(x.i>=0?' <button class="btn sm soft" data-act="ldel" data-i="'+x.i+'" aria-label="Delete this note">'+(delArm===x.i?'Tap again to delete':'Delete')+'</button>':'')+'</li>'}).join('')+'</ul>'+(items.length>n?'<button class="btn sm" data-act="logmore">Show older</button>':'')+'</section>';
+ return h;
+}
+function lessonStage(p,id){var x=p.lessons[id]||{};return {r:!!x.r,t:!!x.t,c:!!x.c}}
+function nextLesson(p){
+ var order=TRACKS.slice();
+ if(p.focus){order.sort(function(a,b){return (b.id===p.focus)-(a.id===p.focus)})}
+ for(var i=0;i<order.length;i++)for(var j=0;j<order[i].l.length;j++)if(lessonOk(p,lessonById(order[i].l[j]))&&!lessonStage(p,order[i].l[j]).t)return order[i].l[j];
+ return null;
+}
+function lessonHtml(p,l){
+ var st=lessonStage(p,l.id),d=DEEP[l.id]||{deep:[],think:''};
+ return '<details class="lesson card" id="les-'+l.id+'" '+(gOpen===l.id?'open':'')+'><summary>'+esc(l.t)+'</summary>'+
+  '<p style="margin:0 0 8px"><span class="stg'+(st.r?' on':'')+'">Read</span><span class="stg'+(st.t?' on':'')+'">Tried</span><span class="stg'+(st.c?' on':'')+'">Checked</span></p>'+
+  illHtml(l.id)+'<p class="ev">Evidence: '+esc(l.ev)+'</p><p>'+esc(p.mode==='explorer'?l.e:l.a)+'</p>'+
+  '<div class="card warm flat"><b>Try it</b><p style="margin:4px 0 0">'+esc(l.tr)+'</p></div>'+
+  '<div class="row" style="margin:10px 0"><button class="btn sm primary" data-act="lesson" data-l="'+l.id+'">'+(st.t?'Run this experiment again':'Got it, try it (+6)')+'</button></div>'+
+  '<label for="ln-'+l.id+'" class="small"><b>Write what happened</b> <span class="muted">(optional, saved to your log)</span></label><textarea id="ln-'+l.id+'" maxlength="2000" rows="3" placeholder="What did you try? What did you notice?"></textarea><div class="row" style="margin:8px 0"><button class="btn sm" data-act="lnote" data-l="'+l.id+'">Save to my log</button></div>'+
+  (lessonNotes(p,l.id).length?'<ul class="plain small">'+lessonNotes(p,l.id).slice(0,2).map(function(n){return '<li><span class="muted">'+fdate(n.ts)+':</span> '+esc(n.txt)+'</li>'}).join('')+'</ul>':'')+
+  (d.think?'<p><b>Think about it:</b> '+esc(d.think)+'</p>':'')+
+  (p.mode!=='explorer'&&d.deep&&d.deep.length?'<details class="deep"><summary>Go deeper</summary><ul class="plain small">'+d.deep.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></details>':'')+
+  (l.id==='lean'?verseCard(verseBy('phil'),p)+verseCard(verseBy('eccl'),p)+verseCard(verseBy('cor2'),p):srcLinks(l.src))+'</details>';
+}
+var MICRO=['Stand up, take one breath, and just look at it for 60 seconds.','Put the first thing you need where you can see it.','Set a 2 minute timer and do it badly on purpose.'];
+function shortT(t,n){n=n||6;var w=String(t).trim().split(/\s+/);return w.length>n?w.slice(0,n).join(' ')+'...':String(t).trim()}
+function cap(x){x=String(x).trim().replace(/[.!,;:\s]+$/,'');return x.charAt(0).toUpperCase()+x.slice(1)}
+function splitParts(t){return t.split(/\s*(?:,?\s*and then\b|,?\s*then\b|,?\s*after that\b|,?\s*afterwards\b|,?\s*also\b|[.;\n!?])\s*/i).map(function(x){return x.trim()}).filter(function(x){return x.length>2})}
+function breakDown(title){
+ var t=title.trim(),l=t.toLowerCase(),words=t.split(/\s+/).length,parts=splitParts(t),q=shortT(t,5),s;
+ if(parts.length>1||words>8){
+  s=['Take one breath and get what you need for the first part (2 min)'];
+  parts.forEach(function(p){
+   if(/\b(talk|tell|ask|call|text|message|email|reply|reach out|answer|discuss|say|speak|meet|explain)\b/i.test(p))s.push('Jot down what you want to say: '+shortT(p,7)+' (3 min)');
+   s.push(cap(p));
+  });
+  s.push('Check that nothing is missing, then mark it done');
+ }
+ else if(/homework|study|assignment|essay|read|exam|test|school|paper|report|project|worksheet/.test(l))
+  s=['Get what you need: open the page or grab the book (2 min)','Write the date and the title','Do the easiest question or paragraph first','Do the next one for 10 minutes','Stand up and move for 2 minutes','Check it once, then put it where you will not lose it'];
+ else if(/clean|room|tidy|laundry|dish|chore|trash|organi[sz]e|vacuum/.test(l))
+  s=['Put on a song that is about 3 minutes long','Pick up everything that is trash and throw it away','Gather all the dishes or laundry in one spot','Put away just 10 things','Do one surface: wipe, fold or sort it','Take one photo of how it looks now'];
+ else if(/email|text|message|call|reply|form|apply|appointment|bill|pay|sign up|register/.test(l))
+  s=['Open it and just read it once','Write the first sentence badly on purpose','Add the one key thing it needs to say','Read it once, then send or submit it','Close it and take a breath'];
+ else if(/shower|teeth|bath|hair|dress|get ready|morning|brush/.test(l))
+  s=['Pick one thing to start with and walk to it','Do just that one thing','Do the next one, same way','Check your list: keys, bag, water, phone','Done. Walk out the door'];
+ else if(/practice|exercise|gym|run|walk|workout|train|instrument|sport/.test(l))
+  s=['Put on the clothes or get the gear out','Do a 2 minute warm-up','Do the first round: '+q,'Rest for a minute, then do one more round','Cool down and drink water'];
+ else
+  s=['Put what you need for this in front of you (2 min)','Do the smallest possible piece of "'+q+'", and let it be messy','Do one more piece for 5 minutes','Stand up and shake your hands out','Do a last piece, then decide what is next'];
+ return s.map(function(x){return {t:x,done:false}});
+}
+function smartOn(p){return p.smart===undefined?p.mode!=='explorer':!!p.smart}
+function aiSteps(text,mode,kind,ctx){
+ return new Promise(function(resolve,reject){
+  if(!(window.claude&&window.claude.use))return reject(new Error('none'));
+  window.claude.use('sample').then(function(sample){
+   if(!sample)return reject(new Error('none'));
+   var age=mode==='explorer'?'a child about 10 to 13 (short, simple words)':mode==='teen'?'a teenager (plain, respectful, no baby talk)':mode==='college'?'a college student (direct and practical, no lecture)':'an adult (direct and practical)';
+   var pr='You help a person with ADHD turn what they wrote into a short to-do list they can start right now. The reader is '+age+'.\n';
+   if(kind==='task')pr+='The person wrote:\n<<<\n'+text+'\n>>>\nReturn ONLY JSON like {"title":"...","steps":["..."]}. Rules: Keep every thing they mention, in their order, using their own details and names. Make steps small and concrete, each doable in 2 to 10 minutes. The first step must take under 2 minutes and be easy to start, for example opening something or writing one line. If a step is a hard conversation, add steps to write down what they want to say and to pick a calm time. 5 to 10 steps. Title is at most 8 words. Plain words, no emojis, no medical or legal advice, no judgment.';
+   else pr+='The overall task is:\n<<<\n'+(ctx||'')+'\n>>>\nThe person is stuck on this one step:\n<<<\n'+text+'\n>>>\nReturn ONLY JSON like {"steps":["..."]} with 3 to 5 tiny steps that replace it. Each takes 1 to 5 minutes, the first takes under 1 minute. Use their own details. Plain words, no emojis.';
+   var ctl=new AbortController(),to=setTimeout(function(){ctl.abort()},30000);
+   sample(pr,{signal:ctl.signal,modelTier:'quick',cache:false}).then(function(r){
+    clearTimeout(to);
+    try{var m=String(r.text).match(/\{[\s\S]*\}/);var o=JSON.parse(m[0]);
+     var st=(o.steps||[]).filter(function(x){return typeof x==='string'&&x.trim()}).map(function(x){return x.trim().slice(0,160)}).slice(0,12);
+     if(st.length<2)throw new Error('short');
+     resolve({title:typeof o.title==='string'?o.title.trim().slice(0,80):'',steps:st});
+    }catch(e){reject(e)}
+   },function(e){clearTimeout(to);reject(e)});
+  },reject);
+ });
+}
+
+/* ---------- runtime state ---------- */
+var delArm=-1,logN=15,gOpen='',tab='today',adding=false,growTab='str',draft={name:'',mode:'teen',faith:true},R=null,SD=null,tipI=0,stuckOpen=false;
+var F={total:600,left:600,running:false,end:0,timer:null,buddy:true,noise:false,label:'Free focus',startedAt:0,msgAt:0,msgI:0};
+var audio=null,noiseNode=null,breathTimer=null,breathRaf=0;
+
+/* ---------- UI helpers ---------- */
+function toast(msg){var t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(function(){t.classList.remove('show')},3200)}
+function openSheet(html){$('#panel').innerHTML=html;$('#sheet').hidden=false;var f=$('#panel').querySelector('button,input,textarea');if(f)try{f.focus()}catch(e){}}
+function closeSheet(){$('#sheet').hidden=true}
+function burst(){if(reduce)return;try{var c=$('#fx'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;var parts=[],i;for(i=0;i<40;i++)parts.push({x:innerWidth/2,y:innerHeight*0.6,vx:(Math.random()-.5)*9,vy:-Math.random()*10-3,r:Math.random()*3+2,h:25+Math.random()*35,l:1});var f=0;(function step(){x.clearRect(0,0,c.width,c.height);parts.forEach(function(q){q.x+=q.vx;q.y+=q.vy;q.vy+=.35;q.l-=.018;x.fillStyle='hsla('+q.h+',95%,60%,'+Math.max(q.l,0)+')';x.beginPath();x.arc(q.x,q.y,q.r,0,6.3);x.fill()});if(++f<60)requestAnimationFrame(step);else x.clearRect(0,0,c.width,c.height)})()}catch(e){}}
+function award(n,why,loud){var p=getP();if(!p)return;var b=levelOf(p.xp).i;p.xp+=n;var k=dk();p.days[k]=(p.days[k]||0)+1;p.wins.unshift({ts:Date.now(),txt:why,xp:n});p.wins=p.wins.slice(0,60);saveState();var a=levelOf(p.xp);var msg=pick(REWARDS[p.mode]);if(a.i>b){msg='New level: '+a.name+'. '+msg;if(SKINS.some(function(x){return x.lv===a.i}))msg+=' New flame look unlocked in Me.';burst()}else if(loud||p.mode==='explorer'||Math.random()<.35)burst();toast((p.mode==='explorer'?'⭐ ':'')+'+'+n+'  '+msg)}
+var ICONS={
+ today:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 .5 1.5 1 2 2 2-.3-3-.3-5 1-8z"/></svg>',
+ focus:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 13V8M9 3h6"/></svg>',
+ reset:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.600-7 10-7 10z"/></svg>',
+ grow:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-9M12 12C12 8 9 6 5 6c0 4 3 6 7 6zM12 14c0-3 2-5 6-5 0 3-2 5-6 5z"/></svg>',
+ me:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>'
+};
+var NAMES={today:'Today',focus:'Focus',reset:'Reset',grow:'Grow',me:'Me'};
+function emberSvg(sz){var sk=skinOf(getP());return '<svg viewBox="0 0 100 100" '+(sz?'width="'+sz+'" height="'+sz+'" ':'')+'aria-hidden="true"><g class="flame"><path d="M50 6C58 26 80 36 80 60 80 79 67 94 50 94 33 94 20 79 20 60 20 45 31 37 37 26c4 8 6 12 11 14C47 28 46 17 50 6z" fill="'+sk.a+'"/><path d="M50 40c5 10 17 15 17 28 0 11-7 20-17 20s-17-9-17-20c0-8 5-12 8-18 3 4 5 6 9 6-1-6-1-11 0-16z" fill="'+sk.b+'"/><circle cx="42" cy="68" r="4" fill="#2A1700"/><circle cx="58" cy="68" r="4" fill="#2A1700"/><path d="M44 77q6 5 12 0" stroke="#2A1700" stroke-width="3" fill="none" stroke-linecap="round"/></g></svg>'}
+function weekHtml(p){var h='';for(var i=6;i>=0;i--){var d=new Date();d.setDate(d.getDate()-i);var on=(p.days[dk(d)]||0)>0;h+='<li class="'+(on?'on':'')+(i===0?' today':'')+'"><span>'+'SMTWTFS'.charAt(d.getDay())+'</span></li>'}return '<ul class="week" aria-label="Days this week when you did something">'+h+'</ul>'}
+
+/* ---------- views ---------- */
+function onboardHtml(){
+ var m=draft.mode;
+ function mb(id,t,d){return '<button type="button" data-act="draft-mode" data-m="'+id+'" aria-pressed="'+(m===id)+'"><b>'+t+'</b><span class="muted small">'+d+'</span></button>'}
+ return '<main id="view" style="padding-top:max(20px,env(safe-area-inset-top))"><div class="hero">'+emberSvg(96)+'<h1>Your brain is not broken.</h1><p class="muted">Ember helps you start, stay with it, and bounce back. It is built around how ADHD brains actually work.</p></div>'+
+ '<section class="card stack"><div><label for="nm">What should Ember call you?</label><input id="nm" type="text" data-bind="draft-name" value="'+esc(draft.name)+'" autocomplete="off" maxlength="24"></div>'+
+ '<div><label id="agel">Pick the one that fits</label><div class="modes" role="group" aria-labelledby="agel">'+mb('explorer','Explorer','About ages 10 to 13. Short, playful, big buttons.')+mb('teen','Teen','About ages 14 to 17. Straight talk, no baby stuff.')+mb('college','College','About ages 18 to 24. Classes, deadlines, living on your own.')+mb('adult','Adult','Work, family and everything else.')+'</div></div>'+
+ '<label class="switch" for="df"><input id="df" type="checkbox" data-bind="draft-faith" '+(draft.faith?'checked':'')+'><span>Add encouragement from the Bible (New World Translation) and prayer prompts</span></label>'+
+ '<button class="btn primary big" data-act="start-profile">Light it up</button>'+(S.profiles.length?'<button class="btn soft big" data-act="cancel-add">Cancel</button>':'')+
+ '</section><p class="muted small">Ember supports skills and well-being. It does not diagnose or treat ADHD. Your progress stays on this device. If smart steps are on, the task you type is sent to Claude to break it down.</p></main>';
+}
+function navHtml(){return '<nav class="tabs" aria-label="Main">'+['today','focus','reset','grow','me'].map(function(k){return '<button data-act="tab" data-t="'+k+'" '+(tab===k?'aria-current="page"':'')+'>'+ICONS[k]+'<span>'+NAMES[k]+'</span></button>'}).join('')+'</nav>'}
+var CPY={
+ explorer:{hi:'Hi',box:'Tell me everything. Messy is totally fine!',make:'Make it tiny!',go:'Start my timer',done:'You did it! That is a finished thing.',dl:'Due soon'},
+ teen:{hi:'Hey',box:'Dump it all here. Messy is fine.',make:'Make it tiny',go:'Start a timer on this step',done:'Every step is done. That is a finished thing.',dl:'Due dates'},
+ college:{hi:'',box:'Paste the whole assignment, email or plan.',make:'Break it down',go:'Start a timer on this step',done:'Every step is done. Mark it finished.',dl:'Deadlines'},
+ adult:{hi:'',box:'Write out everything on your plate for this.',make:'Break it down',go:'Start a timer on this step',done:'Every step is done. Mark it finished.',dl:'Coming up'}
+};
+function daysTo(d){var a=String(d).split('-');if(a.length<3)return 0;var t=new Date(+a[0],+a[1]-1,+a[2]),n=new Date();n.setHours(0,0,0,0);return Math.round((t-n)/864e5)}
+function gcalFor(x){
+ var a=String(x.d).split('-'),ymd=a.join(''),nx=new Date(+a[0],+a[1]-1,+a[2]+1),n2=nx.getFullYear()+('0'+(nx.getMonth()+1)).slice(-2)+('0'+nx.getDate()).slice(-2);
+ return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(x.t+' (due)')+'&dates='+ymd+'/'+n2+'&details='+encodeURIComponent('Added from Ember')
+}
+function dlHtml(p){
+ var c=CPY[p.mode];if(!c.dl)return '';
+ var list=p.dl.slice().sort(function(a,b){return a.d<b.d?-1:1}).slice(0,6);
+ return '<section class="card"><h3>'+c.dl+'</h3>'+(list.length?list.map(function(x){var n=daysTo(x.d),w=n<0?'Overdue by '+(-n)+' day'+(n===-1?'':'s'):n===0?'Today':n===1?'Tomorrow':n+' days';return '<div class="dl"><span><b>'+esc(x.t)+'</b><span class="small '+(n<=1?'late':'muted')+'">'+w+'</span></span><span class="row" style="gap:6px"><a class="btn sm soft" target="_blank" rel="noopener" href="'+gcalFor(x)+'" aria-label="Add '+esc(x.t)+' to Google Calendar for reminders">Add to calendar</a><button class="btn sm soft" data-act="dl-done" data-i="'+p.dl.indexOf(x)+'" aria-label="Done: '+esc(x.t)+'">Done</button></span></div>'}).join(''):'<p class="muted small">Nothing yet. Putting a date on it makes it real.</p>')+(list.length?'<p class="muted small">Ember cannot send alerts by itself. "Add to calendar" opens Google Calendar, which can remind you.</p>':'')+
+ '<div class="row" style="margin-top:10px"><input id="dt" type="text" aria-label="What is due" placeholder="What is due?" maxlength="60" style="flex:1;min-width:0"><input id="dd" type="date" aria-label="Due date"></div><button class="btn sm" data-act="dl-add" style="margin-top:8px">Add</button></section>';
+}
+function todayHtml(p){
+ var hr=new Date().getHours(),g=hr<5?'Still up':hr<12?'Morning':hr<18?'Hey':'Evening';
+ var sub=p.mode==='explorer'?'What is one thing we can do together?':p.mode==='teen'?'What is one thing you want to get moving?':p.mode==='college'?'What is one thing that would make this week easier?':'What is one thing worth moving today?';
+ var cp=CPY[p.mode];var h='<h1>'+(cp.hi?cp.hi+', '+esc(p.name)+(p.mode==='explorer'?'!':'.'):g+', '+esc(p.name)+'.')+'</h1><p class="muted">'+sub+'</p>'+weekHtml(p);
+ var t=p.task;
+ if(!t){
+  h+='<section class="card"><label for="tt">'+cp.box+'</label><textarea id="tt" rows="4" placeholder="e.g. answer his question, then talk to him about whether to leave the position" maxlength="600"></textarea><p class="muted small" style="margin:8px 0 0">Ember splits it into steps using your own words.'+(smartOn(p)?' It asks Claude to help, so what you write is sent to Claude.':'')+'</p><div class="chips" style="margin:12px 0">'+(QUICKS[p.mode]||QUICKS.adult).map(function(q){return '<button class="chip" data-act="quick" data-q="'+esc(q)+'">'+esc(q)+'</button>'}).join('')+'</div><button class="btn primary big" data-act="make">'+cp.make+'</button></section>';
+ }else{
+  var cur=-1;for(var i=0;i<t.steps.length;i++){if(!t.steps[i].done){cur=i;break}}
+  h+='<section class="card"><h2>'+esc(t.title)+'</h2>'+(t.notes&&t.notes!==t.title?'<p class="muted small">'+esc(t.notes)+'</p>':'')+'<ul class="steps">'+t.steps.map(function(s,i){return '<li class="'+(s.done?'done':'')+(i===cur?' cur':'')+'"><button class="chk" data-act="tick" data-i="'+i+'" aria-pressed="'+s.done+'" aria-label="'+(s.done?'Mark not done: ':'Mark done: ')+esc(s.t)+'"></button><span>'+esc(s.t)+'</span></li>'}).join('')+'</ul>';
+  if(cur>-1){h+='<div class="stack" style="margin-top:12px"><button class="btn primary big" data-act="go">'+cp.go+'</button><div class="row"><button class="btn sm" data-act="shrink">Break this step down</button><button class="btn sm" data-act="stuck">I am stuck</button></div></div>'}
+  else{h+='<div class="stack" style="margin-top:12px"><p><b>'+cp.done+'</b></p><button class="btn primary big" data-act="finish-task">Finish it (+15)</button></div>'}
+  h+='<div class="row" style="margin-top:14px"><input id="ns" type="text" aria-label="Add a step" placeholder="Add a step" maxlength="80" style="flex:1;min-width:0"><button class="btn sm" data-act="add-step">Add</button></div><p style="margin:12px 0 0"><button class="btn sm soft" data-act="drop">Drop this task</button></p></section>';
+ }
+ h+=dlHtml(p);
+ var due=null;for(var di=0;di<p.exps.length;di++){var ex=p.exps[di];if(ex.result===null&&Date.now()-ex.ts>20*3600*1000){due={i:di,e:ex};break}}
+ if(due)h+='<section class="card"><h3>Did it help?</h3><p>You tried this: '+esc(due.e.label)+'</p><div class="chips">'+[['helped','It helped'],['meh','Meh'],['no','Did not help']].map(function(r){return '<button class="chip" data-act="exp" data-i="'+due.i+'" data-r="'+r[0]+'">'+r[1]+'</button>'}).join('')+'</div></section>';
+ var old=p.log.filter(function(n){return Date.now()-n.ts>6*864e5});
+ if(old.length){var ol=old[(new Date().getDate())%old.length];h+='<section class="card"><h3>From your log, '+fdate(ol.ts)+'</h3><p style="margin:0 0 10px">'+esc(ol.txt.length>180?ol.txt.slice(0,180)+'...':ol.txt)+'</p><button class="btn sm" data-act="to-log">Open my log</button></section>'}
+ var nxl=nextLesson(p);
+ if(nxl){var nll=lessonById(nxl);h+='<section class="card"><h3>Skill to try this week</h3><p style="margin:0 0 10px"><b>'+esc(nll.t)+'</b></p><button class="btn sm" data-act="open-lesson" data-l="'+nxl+'">Open it</button></section>'}
+ h+='<section class="card warm"><h3>Ember says</h3><p style="margin:0">'+esc(TIPS[p.mode][tipI%TIPS[p.mode].length])+'</p><p style="margin:8px 0 0"><button class="btn sm soft" data-act="tip">Another one</button></p></section>';
+ if(p.faith){h+=verseCard(verseFor(t?'start':'plan',p.verseI),p)+'<p style="margin:-6px 0 14px"><button class="btn sm soft" data-act="verse">Another verse</button></p>'}
+ return h;
+}
+function wedge(fr){
+ if(fr>=.999)return '<circle class="wedge" cx="100" cy="100" r="88"/>';
+ if(fr<=0)return '';
+ var a=fr*2*Math.PI,x=100+88*Math.sin(a),y=100-88*Math.cos(a);
+ return '<path class="wedge" d="M100 100 L100 12 A88 88 0 '+(fr>.5?1:0)+' 1 '+x.toFixed(2)+' '+y.toFixed(2)+' Z"/>';
+}
+function fmt(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function focusHtml(p){
+ var mins=[2,5,10,15,25];
+ var h='<h1>Focus</h1><p class="muted" id="flabel">'+esc(F.label)+'</p>'+
+ '<section class="card"><svg class="timer" viewBox="0 0 200 200" role="img" aria-label="Countdown showing time left"><circle class="face" cx="100" cy="100" r="94"/><g id="wg">'+wedge(F.left/F.total)+'</g></svg><p class="time" id="tm">'+fmt(F.left)+'</p>'+
+ '<div class="chips" style="justify-content:center;margin:10px 0">'+mins.map(function(m){return '<button class="chip" data-act="dur" data-m="'+m+'" aria-pressed="'+(F.total===m*60)+'" '+(F.running?'disabled':'')+'>'+m+' min</button>'}).join('')+'</div>'+
+ '<div class="row" style="justify-content:center" id="fbtns">'+focusButtons()+'</div>'+
+ '<div class="row" style="justify-content:center;margin-top:10px"><button class="btn sm soft" data-act="brk" '+(F.running?'disabled':'')+'>Take a 5-minute break</button><button class="btn sm soft" data-act="open-lesson" data-l="pomo">Pomodoro tips</button></div></section>';
+ h+='<section class="card"><div class="buddy">'+emberSvg(0)+'<div class="bubble" id="bub">'+(F.buddy?esc(BUDDY[F.msgI%BUDDY.length]):'Buddy is off. Alone is a fine experiment too.')+'</div></div>'+
+ '<div class="stack" style="margin-top:14px"><label class="switch" for="bd"><input id="bd" type="checkbox" data-bind="buddy" '+(F.buddy?'checked':'')+'><span>Study buddy on (an experiment: does it help you?)</span></label>'+
+ '<label class="switch" for="nz"><input id="nz" type="checkbox" data-bind="noise" '+(F.noise?'checked':'')+'><span>Soft background noise</span></label></div></section>';
+ var m=p.music&&/^https?:\/\//i.test(p.music)?'<a class="btn calm" href="'+esc(p.music)+'" target="_blank" rel="noopener">Play my music</a>':'<span class="muted small">Add your own music link in the Me tab.</span>';
+ h+='<section class="card flat"><div class="row sp"><b>Your music</b>'+m+'</div></section>';
+ if(p.faith)h+=verseCard(verseBy('eccl'),p);
+ return h;
+}
+function focusButtons(){return F.running?'<button class="btn primary" data-act="pause">Pause</button><button class="btn" data-act="done-early">I am done</button>':(F.left<F.total?'<button class="btn primary" data-act="start">Resume</button><button class="btn" data-act="done-early">I am done</button>':'<button class="btn primary big" data-act="start" style="min-width:220px">Start</button>')}
+function updateTimerUI(){var tm=$('#tm');if(!tm)return;tm.textContent=fmt(F.left);var w=$('#wg');if(w)w.innerHTML=wedge(F.left/F.total);var b=$('#fbtns');if(b){var k=(F.running?'r':'s')+(F.left<F.total?'p':'f');if(b.getAttribute('data-k')!==k){b.innerHTML=focusButtons();b.setAttribute('data-k',k)}}}
+function setDur(mins){F.total=mins*60;F.left=F.total}
+function tick(){
+ var now=Date.now();F.left=Math.max(0,Math.ceil((F.end-now)/1000));
+ if(F.buddy&&now-F.msgAt>90000){F.msgAt=now;F.msgI++;var b=$('#bub');if(b)b.textContent=BUDDY[F.msgI%BUDDY.length]}
+ updateTimerUI();
+ if(F.left<=0)finishSession(false);
+}
+function startTimer(){
+ if(F.running)return;if(F.left<=0)F.left=F.total;
+ F.running=true;F.end=Date.now()+F.left*1000;F.startedAt=F.startedAt||Date.now();F.msgAt=Date.now();
+ try{if(!audio)audio=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
+ if(F.noise)setNoise(true);
+ clearInterval(F.timer);F.timer=setInterval(tick,250);updateTimerUI();
+}
+function pauseTimer(){if(!F.running)return;F.left=Math.max(0,Math.ceil((F.end-Date.now())/1000));F.running=false;clearInterval(F.timer);setNoise(false);updateTimerUI()}
+function setNoise(on){
+ try{
+  if(!on){if(noiseNode){noiseNode.stop();noiseNode=null}return}
+  if(!audio||noiseNode)return;
+  var len=audio.sampleRate*2,buf=audio.createBuffer(1,len,audio.sampleRate),d=buf.getChannelData(0),last=0;
+  for(var i=0;i<len;i++){var w=Math.random()*2-1;last=(last+.02*w)/1.02;d[i]=last*3.5}
+  var src=audio.createBufferSource();src.buffer=buf;src.loop=true;var g=audio.createGain();g.gain.value=.25;src.connect(g);g.connect(audio.destination);src.start();noiseNode=src;
+ }catch(e){}
+}
+function beep(){try{if(!audio)return;var o=audio.createOscillator(),g=audio.createGain();o.frequency.value=660;g.gain.value=.08;o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.35)}catch(e){}}
+function finishSession(early){
+ if(F.running)F.left=Math.max(0,Math.ceil((F.end-Date.now())/1000));var actual=F.total-F.left;
+ var planned=F.total;
+ F.running=false;clearInterval(F.timer);setNoise(false);beep();try{if(navigator.vibrate)navigator.vibrate(200)}catch(e){}
+ SD={planned:planned,actual:Math.max(actual,5),done:null,focus:null,buddy:F.buddy};
+ F.left=F.total;F.startedAt=0;updateTimerUI();openSheet(sessionSheet());
+}
+function sessionSheet(){
+ var p=getP(),t=p.task,cur=-1;if(t){for(var i=0;i<t.steps.length;i++)if(!t.steps[i].done){cur=i;break}}
+ function pickRow(key,opts){return '<div class="chips">'+opts.map(function(o){return '<button class="chip" data-act="sd" data-k="'+key+'" data-v="'+o[0]+'" aria-pressed="'+(SD[key]===o[0])+'">'+o[1]+'</button>'}).join('')+'</div>'}
+ var h='<h2>Time is up. Nice.</h2><p class="muted">You focused for about '+Math.max(1,Math.round(SD.actual/60))+' minute'+(Math.round(SD.actual/60)===1?'':'s')+'.</p><div class="stack">';
+ if(cur>-1)h+='<div><b>Did you finish this step?</b><div style="margin-top:6px">'+pickRow('done',[['yes','Yes'],['no','Not yet']])+'</div><p class="muted small" style="margin:6px 0 0">'+esc(t.steps[cur].t)+'</p></div>';
+ h+='<div><b>Compared to your guess, did this take...</b><div style="margin-top:6px">'+pickRow('fit',[['less','Less time'],['right','About right'],['more','More time']])+'</div></div>';
+ h+='<div><b>How was your focus?</b><div class="scale" style="margin-top:6px">'+[1,2,3,4,5].map(function(n){return '<button class="chip" data-act="sd" data-k="focus" data-v="'+n+'" aria-pressed="'+(SD.focus===n)+'">'+n+'</button>'}).join('')+'</div><p class="muted small" style="margin:6px 0 0">1 is scattered, 5 is locked in.</p></div>';
+ h+='<div class="card warm"><b>Now move for 2 minutes.</b><p class="small" style="margin:6px 0 0">'+(p.mode==='explorer'?'Jump, spin, or dance to one song.':'Stretch, walk, or do 10 jumping jacks. Then water.')+'</p></div>';
+ h+='<button class="btn primary big" data-act="save-session" '+(SD.focus?'':'disabled')+'>Save and keep going</button></div>';
+ return h;
+}
+function resetHtml(p){
+ var h='<h1>Reset</h1>';
+ if(!R){
+  h+='<p class="muted">Big feelings are part of ADHD for a lot of people. Pick the one closest to now.</p><div class="stack">'+FEELINGS.map(function(f){return '<button class="btn big" data-act="feel" data-f="'+f.id+'" style="flex-direction:column;align-items:flex-start;text-align:left;gap:0"><span>'+f.n+'</span><span class="muted small" style="font-weight:400">'+f.d+'</span></button>'}).join('')+'</div>';
+  h+='<div class="crisis" style="margin-top:16px"><b>If you are thinking about hurting yourself or feel unsafe,</b> tell a trusted adult right now. In the US you can call or text 988 at any time. Anywhere else, call your local emergency number.</div>';
+  return h;
+ }
+ var f=R.f,steps=['before','name','do','kind','music'];if(p.faith)steps.push('faith');steps.push('after');
+ var s=steps[R.s];
+ h+='<p class="muted">'+esc(f.n)+'. Step '+(R.s+1)+' of '+steps.length+'.</p><section class="card stack">';
+ if(s==='before'){h+='<h2>How heavy is it right now?</h2><div class="scale">'+[1,2,3,4,5].map(function(n){return '<button class="chip" data-act="rate-before" data-v="'+n+'">'+n+'</button>'}).join('')+'</div><p class="muted small">1 is light, 5 is very heavy. You are measuring, not judging.</p>'}
+ if(s==='name'){h+='<h2>Name it</h2><p>Say what is going on, quietly or out loud: <i>"I feel '+esc(f.n.toLowerCase())+'."</i> Then notice where you feel it in your body. Chest? Stomach? Hands? Naming a feeling helps it get a little smaller.</p>'+breathBlock()+'<button class="btn primary" data-act="next">Done. Next</button>'}
+ if(s==='do')h+=doHtml(f.doing);
+ if(s==='kind'){h+='<h2>Say something kind</h2><p>Try this, in your own words:</p><p style="font-family:var(--display);font-size:1.2rem;font-weight:700">'+esc(f.kind)+'</p><p class="muted small">What would you tell a friend who felt this way? Say that to yourself.</p><button class="btn primary" data-act="next">Done. Next</button>'}
+ if(s==='music'){h+='<h2>Your music</h2><p>Music can lift your mood and settle your body. In a small trial, listening for 10 minutes lowered sadness and hopelessness in adults with ADHD compared with silence. You know what works for you. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6529778" target="_blank" rel="noopener">Study</a></p>';
+  if(p.music&&/^https?:\/\//i.test(p.music))h+='<a class="btn calm big" href="'+esc(p.music)+'" target="_blank" rel="noopener">Play my reset music</a>';
+  else h+='<label for="mu">Paste a link to a song or playlist</label><input id="mu" type="url" placeholder="https://..."><button class="btn calm" data-act="save-music">Save link</button>';
+  h+='<button class="btn primary" data-act="next">Next</button>'}
+ if(s==='faith'){var v=verseFor(f.tag,R.v);h+='<h2>Talk to Jehovah</h2><p>Prayer is not a performance. Tell him in your own words what feels heavy, thank him for one thing, and ask for help with your next small step. Struggling to focus is not a sign that something is wrong with your faith.</p>'+verseCard(v,p)+'<div class="row"><button class="btn sm" data-act="rverse">Another verse</button><button class="btn primary" data-act="next">Next</button></div>'}
+ if(s==='after'){h+='<h2>How heavy now?</h2><div class="scale">'+[1,2,3,4,5].map(function(n){return '<button class="chip" data-act="rate-after" data-v="'+n+'">'+n+'</button>'}).join('')+'</div><p class="muted small">Any number is fine. If it is still a 5, try another reset, or talk to someone you trust.</p>'}
+ h+='</section><button class="btn soft" data-act="reset-exit">Leave Reset</button>';
+ return h;
+}
+function doHtml(kind){
+ var h='';
+ if(kind==='dump')return '<h2>Get it out of your head</h2><p>Type everything swirling around. Messy is fine.</p><textarea id="dump" placeholder="Everything I have to do or worry about..."></textarea><label for="one" style="margin-top:10px">Which ONE thing is next?</label><input id="one" type="text" maxlength="80"><div class="row"><button class="btn primary" data-act="dump-make">Make it tiny</button><button class="btn" data-act="next">Skip</button></div>';
+ if(kind==='friend')return '<h2>Talk to yourself like a friend</h2><p>Imagine your best friend is in your shoes and tells you they feel behind. What do you say to them? Write it, then read it to yourself.</p><textarea id="fr" placeholder="Hey, ..."></textarea><button class="btn primary" data-act="next">Done. Next</button>';
+ if(kind==='check')return '<h2>What happened, and what did my brain add?</h2><label for="c1">What actually happened (facts only)</label><input id="c1" type="text"><label for="c2" style="margin-top:8px">What story did my brain add?</label><input id="c2" type="text"><p class="muted small">Rejection sting is common with ADHD. The feeling is real, even when the story is bigger than the facts.</p><button class="btn primary" data-act="next">Next</button>';
+ if(kind==='move')return '<h2>Move it out</h2><ul class="plain"><li>Shake your hands and arms out for 20 seconds.</li><li>Push your palms into a wall as hard as you can for 15 seconds.</li><li>Walk to get a glass of water.</li></ul><button class="btn primary" data-act="next">Done. Next</button>';
+ if(kind==='tiny')return '<h2>One tiny thing</h2><p>Pick one. Just one is enough.</p><ul class="plain"><li>Drink a glass of water.</li><li>Stand by a window for 30 seconds.</li><li>Stretch your arms up high.</li></ul><button class="btn primary" data-act="next">Done. Next</button>';
+ if(kind==='senses')return '<h2>5, 4, 3, 2, 1</h2><p>Look around. Name 5 things you see, 4 you can touch, 3 you hear, 2 you smell, 1 you taste. Go slowly. This pulls your attention back to the room.</p><button class="btn primary" data-act="next">Done. Next</button>';
+ if(kind==='reach')return '<h2>Reach one person</h2><p>Text someone, or sit near someone, even without talking. You do not need the right words: "Having a rough day. Can you hang out?" is enough.</p><button class="btn primary" data-act="next">Done. Next</button>';
+ return h;
+}
+function breathBlock(){return '<div class="bw" id="br" role="button" tabindex="0" data-act="breathe" aria-label="Start guided breathing, 5 slow breaths"><svg class="bring" viewBox="0 0 240 240" aria-hidden="true"><circle class="bg" cx="120" cy="120" r="108"/><circle class="fg" id="brf" cx="120" cy="120" r="108" transform="rotate(-90 120 120)"/></svg><div class="bc" id="bcirc"><span id="brt">Tap to start</span><b id="brn"></b><small id="brr">5 slow breaths</small></div></div>'}
+function sourcesHtml(p){
+ var groups=[['study','Research studies and reviews'],['org','Medical centers and professional organizations'],['news','Plain-language summaries of research']];
+ var h='<section class="card"><h2>Where Ember gets its information</h2><p>Ember uses peer-reviewed journals, medical centers and professional groups. It does not use social media or influencer posts.</p><p class="muted small">Last checked '+CHECKED+'. Science changes, and newer studies can update or change what is written here. The summaries here are based on each source\'s abstract or summary page, not always the full paper. This is education, not medical advice.</p></section>';
+ h+='<section class="card flat"><h3>What the evidence labels mean</h3><dl class="legend small" style="margin:0">'+EVIDENCE.map(function(x){return '<dt>'+x[0]+'</dt><dd>'+x[1]+'</dd>'}).join('')+'</dl></section>';
+ groups.forEach(function(g){
+  h+='<section class="card"><h3>'+g[1]+'</h3><ul class="plain src" style="padding-left:1.1em">'+SOURCES.filter(function(x){return x.k===g[0]}).map(function(x){return '<li><a href="'+x.u+'" target="_blank" rel="noopener">'+esc(x.t)+'</a><br><span class="muted small">'+esc(x.w)+'. '+esc(x.use)+'</span></li>'}).join('')+'</ul></section>';
+ });
+ h+='<section class="card"><h3>Bible: New World Translation</h3><p class="small muted">Quotations are short, and each link opens the full verse at jw.org.</p><ul class="plain src small" style="padding-left:1.1em">'+VERSES.map(function(v){return '<li><a href="'+vUrl(v)+'" target="_blank" rel="noopener">'+esc(v.ref)+'</a></li>'}).join('')+'<li><a href="https://wol.jw.org/en/wol/d/r1/lp-e/1200270574" target="_blank" rel="noopener">Watchtower Online Library: ADHD index</a> <span class="muted">(Awake! articles from 1994 to 2009, older material)</span></li><li><a href="https://wol.jw.org/en/wol/d/r1/lp-e/102009004" target="_blank" rel="noopener">Helping Children With Learning Disabilities</a> <span class="muted">(Awake!, January 2009)</span></li></ul></section>';
+ h+='<section class="card flat"><p class="small muted" style="margin:0">Two ideas have no study link: the "interest-based nervous system" is a clinician\'s framework, and visual timers are common advice rather than a tested treatment.</p></section>';
+ return h;
+}
+function growHtml(p){
+ var h='<h1>Grow</h1><div class="seg" role="group" aria-label="Section">'+[['str','Strengths'],['learn','Skills'],['pb','Playbook'],['log','Log'],['src','Sources']].map(function(x){return '<button data-act="gtab" data-g="'+x[0]+'" aria-pressed="'+(growTab===x[0])+'">'+x[1]+'</button>'}).join('')+'</div>';
+ if(growTab==='str'){
+  h+='<section class="card"><h2>What you bring</h2>'+illHtml('str')+'<p>In a study of 400 adults, those with ADHD rated themselves higher than others on hyperfocus, humor, creativity, spontaneity and intuitiveness. Adults who knew and used their strengths reported better well-being. It is not magic and it is not true for everyone. It does help to know yours. Tap the ones that sound like you.</p><div class="chips">'+TRAITS.map(function(t){return '<button class="chip" data-act="trait" data-t="'+t.id+'" aria-pressed="'+(p.strengths.indexOf(t.id)>-1)+'">'+ico(TICON[t.id],'gl')+t.n+'</button>'}).join('')+'</div></section>';
+  if(p.strengths.length){
+   h+=TRAITS.filter(function(t){return p.strengths.indexOf(t.id)>-1}).map(function(t){return '<section class="card flat"><h3>'+ico(TICON[t.id],'gl')+t.n+' mission</h3><p style="margin:0">'+esc(t.m)+'</p></section>'}).join('');
+   h+='<section class="card"><label for="jr">Where did you use a strength today?</label><textarea id="jr" placeholder="I used my ... when I ..."></textarea><button class="btn primary" data-act="journal" style="margin-top:10px">Save it (+5)</button>'+(p.journal.length?'<h3 style="margin-top:16px">Recent</h3><ul class="plain">'+p.journal.slice(0,4).map(function(j){return '<li>'+esc(j.txt)+'</li>'}).join('')+'</ul>':'')+'</section>';
+  }
+  h+='<section class="card flat">'+srcLinks(['str','strsum','kcl'])+'</section>';
+  if(p.faith)h+=verseCard(verseBy('ps139'),p)+verseCard(verseBy('cor1'),p);
+ }
+ if(growTab==='learn'){
+  var nx=nextLesson(p),vl=visLessons(p),tried=vl.filter(function(l){return lessonStage(p,l.id).t}).length;
+  h+='<section class="card"><h2>Your learning path</h2><p>Everything is open. Ember only suggests what to try next, one skill at a time.</p><label id="fcl">What feels hardest right now?</label><div class="chips" role="group" aria-labelledby="fcl">'+TRACKS.map(function(t){return '<button class="chip" data-act="focus" data-id="'+t.id+'" aria-pressed="'+(p.focus===t.id)+'">'+esc(t.n)+'</button>'}).join('')+'</div>'+
+   '<div class="prog" style="margin-top:14px"><div class="bar"><i style="width:'+Math.round(tried/vl.length*100)+'%"></i></div><span class="small muted">'+tried+' of '+vl.length+' tried</span></div></section>';
+  if(nx){var nl=lessonById(nx);h+='<section class="card warm"><h3>Next up: '+esc(nl.t)+'</h3><p class="small" style="margin:0 0 10px">'+esc(nl.tr)+'</p><button class="btn primary" data-act="open-lesson" data-l="'+nx+'">Open it</button></section>'}
+  else h+='<section class="card warm"><h3>You have tried every skill.</h3><p style="margin:0">Go back to any of them and run the experiment again. What works can change.</p></section>';
+  TRACKS.forEach(function(t){
+   var tl=t.l.filter(function(id){return lessonOk(p,lessonById(id))});var n=tl.filter(function(id){return lessonStage(p,id).t}).length;
+   h+='<h3 style="margin:18px 0 2px">'+esc(t.n)+'</h3><p class="muted small" style="margin:0 0 8px">'+esc(t.d)+' ('+n+' of '+tl.length+')</p>'+tl.map(function(id){return lessonHtml(p,lessonById(id))}).join('');
+  });
+  h+='<p class="muted small">All links are collected in the Sources tab.</p>';
+ }
+ if(growTab==='log')h+=logHtml(p);
+ if(growTab==='src')h+=sourcesHtml(p);
+ if(growTab==='pb'){
+  var ex=p.exps.slice(0,12);
+  h+='<section class="card"><h2>Your playbook</h2>'+illHtml('pb')+'<p class="muted">Not everything works for everybody. These are your own results.</p>';
+  var w=p.sessions.filter(function(s){return s.buddy&&s.focus}),n=p.sessions.filter(function(s){return !s.buddy&&s.focus});
+  var avg=function(a){return a.length?(a.reduce(function(t,s){return t+s.focus},0)/a.length).toFixed(1):null};
+  h+='<div class="stat"><div><b>'+(avg(w)||'-')+'</b><span class="small">focus with buddy ('+w.length+')</span></div><div><b>'+(avg(n)||'-')+'</b><span class="small">focus alone ('+n.length+')</span></div></div>';
+  h+=(w.length>1&&n.length>1)?'<p style="margin-top:10px">'+(avg(w)>avg(n)?'The buddy seems to help you.':avg(w)<avg(n)?'You seem to focus better alone.':'About the same either way.')+'</p>':'<p class="muted small" style="margin-top:10px">Do at least 2 focus sessions with the buddy and 2 without, and Ember will compare them.</p>';
+  h+='</section><section class="card"><h3>Experiments you started</h3>'+(ex.length?ex.map(function(e,i){return '<div class="stack" style="margin-bottom:14px"><b>'+esc(e.label)+'</b><div class="chips">'+[['helped','It helped'],['meh','Meh'],['no','Did not help']].map(function(r){return '<button class="chip" data-act="exp" data-i="'+i+'" data-r="'+r[0]+'" aria-pressed="'+(e.result===r[0])+'">'+r[1]+'</button>'}).join('')+'</div></div>'}).join(''):'<p class="muted">Open Skills, read a lesson, and tap "Got it, try it" to start one.</p>')+'</section>';
+  var fits=p.sessions.filter(function(x){return x.fit}),fc={less:0,right:0,more:0};fits.forEach(function(x){fc[x.fit]=(fc[x.fit]||0)+1});
+  h+='<section class="card"><h3>Time check</h3>'+(fits.length>=3?'<div class="stat"><div><b>'+fc.less+'</b><span class="small">took less</span></div><div><b>'+fc.right+'</b><span class="small">about right</span></div><div><b>'+fc.more+'</b><span class="small">took more</span></div></div><p style="margin-top:10px">'+(fc.more>fc.less&&fc.more>=fc.right?'Things often take longer than you guess. That is common with ADHD. Try guessing, then adding half again.':fc.less>fc.more&&fc.less>=fc.right?'You tend to guess too long. Try a shorter timer to get started.':'Your guesses are pretty close. Nice.')+'</p>':'<p class="muted small" style="margin:0">After a few focus sessions, answer "Compared to your guess" at the end. Ember will show how your time guesses are doing. You answered '+fits.length+' so far.</p>')+'</section>';
+  var good=p.exps.filter(function(e){return e.result==='helped'});
+  if(good.length)h+='<section class="card warm"><h3>What works for you</h3><ul class="plain">'+good.map(function(e){return '<li>'+esc(e.label)+'</li>'}).join('')+'</ul></section>';
+ }
+ return h;
+}
+function meHtml(p){
+ var L=levelOf(p.xp),h='<h1>'+esc(p.name)+'</h1>';
+ if(!store)h+='<div class="crisis small" style="margin-bottom:14px">This browser is blocking saved data, so progress will disappear when you close the page.</div>';
+ h+='<section class="card"><div class="row sp"><b>Level: '+L.name+'</b><span class="muted small">'+p.xp+' points'+(L.next?' / '+L.next:'')+'</span></div><div class="bar" style="margin:8px 0"><i style="width:'+L.pct+'%"></i></div><p class="muted small" style="margin:0">Missed days do not reset anything. The flame dims; it does not go out.</p></section>';
+ h+=weekHtml(p);
+ var days=Object.keys(p.days).length,moods=p.moods.slice(0,7).reverse();
+ h+='<div class="stat" style="margin-bottom:14px"><div><b>'+days+'</b><span class="small">days lit</span></div><div><b>'+p.tasksDone+'</b><span class="small">things finished</span></div><div><b>'+p.sessions.length+'</b><span class="small">focus sessions</span></div></div>';
+ if(moods.length)h+='<section class="card"><h3>Heaviness before and after resets</h3><div class="mood" role="img" aria-label="Recent reset ratings">'+moods.map(function(m){return '<i style="height:'+(m.after*18)+'px" title="after: '+m.after+'"></i>'}).join('')+'</div><p class="muted small" style="margin:6px 0 0">Shorter bars are lighter. Latest on the right.</p></section>';
+ h+='<section class="card"><h3>Recent wins</h3>'+(p.wins.length?'<ul class="plain">'+p.wins.slice(0,6).map(function(w){return '<li>'+esc(w.txt)+' (+'+w.xp+')</li>'}).join('')+'</ul>':'<p class="muted">Your first win is one tiny step away.</p>')+'</section>';
+ h+='<section class="card stack"><h3>Settings</h3><div><label for="pn">Name</label><input id="pn" type="text" data-bind="name" value="'+esc(p.name)+'" maxlength="24"></div>'+
+ '<div><label id="ml">Mode</label><div class="chips" role="group" aria-labelledby="ml">'+[['explorer','Explorer'],['teen','Teen'],['college','College'],['adult','Adult']].map(function(m){return '<button class="chip" data-act="mode" data-m="'+m[0]+'" aria-pressed="'+(p.mode===m[0])+'">'+m[1]+'</button>'}).join('')+'</div></div>'+
+ '<div><label for="pm">Your reset music (link)</label><input id="pm" type="url" data-bind="music" value="'+esc(p.music)+'" placeholder="https://..."></div>'+
+ '<label class="switch" for="pf"><input id="pf" type="checkbox" data-bind="faith" '+(p.faith?'checked':'')+'><span>Bible encouragement and prayer prompts</span></label>'+'<label class="switch" for="ps"><input id="ps" type="checkbox" data-bind="smart" '+(smartOn(p)?'checked':'')+'><span>Use Claude to break tasks into steps (what you type is sent to Claude to do this)</span></label>'+
+ '<div><label id="fsl">Text size</label><div class="chips" role="group" aria-labelledby="fsl">'+[['0','Regular'],['1','Large'],['2','Extra large']].map(function(x){return '<button class="chip" data-act="fs" data-v="'+x[0]+'" aria-pressed="'+((p.fs||0)===+x[0])+'">'+x[1]+'</button>'}).join('')+'</div></div>'+
+ '<label class="switch" for="pc"><input id="pc" type="checkbox" data-bind="calm" '+(p.calm?'checked':'')+'><span>Calm mode: no motion, confetti or animation</span></label>'+
+ '<div><label id="skl">Ember flame look</label><div class="chips" role="group" aria-labelledby="skl">'+SKINS.map(function(k){var ok=levelOf(p.xp).i>=k.lv;return '<button class="chip" data-act="skin" data-id="'+k.id+'" aria-pressed="'+(p.skin===k.id)+'" '+(ok?'':'disabled')+'><span class="skin"><i style="background:'+k.a+'"></i>'+k.n+(ok?'':' (level '+LEVELS[k.lv][1]+')')+'</span></button>'}).join('')+'</div></div>'+
+ '<div class="row"><button class="btn sm" data-act="add-profile">Add someone</button><button class="btn sm" data-act="backup">Back up or restore</button></div></section>';
+ if(S.profiles.length>1)h+='<section class="card"><h3>Who is using Ember?</h3><div class="chips">'+S.profiles.map(function(x){return '<button class="chip" data-act="switch" data-id="'+x.id+'" aria-pressed="'+(x.id===p.id)+'">'+esc(x.name)+'</button>'}).join('')+'</div><p style="margin:12px 0 0"><button class="btn sm soft" data-act="del-profile">Remove '+esc(p.name)+'</button></p></section>';
+ h+='<section class="card flat"><h3>Where the information comes from</h3><p class="small muted">Every study, medical source and Bible verse is listed with a link.</p><button class="btn sm" data-act="see-src">Open Sources</button><p class="small muted" style="margin:12px 0 0">Bible quotations are from the New World Translation of the Holy Scriptures at jw.org. Ember is not medical advice.</p></section>';
+ return h;
+}
+
+/* ---------- actions ---------- */
+function restoreDrafts(){Object.keys(DR).forEach(function(id){var el=document.getElementById(id);if(el&&el.value===''&&DR[id])el.value=DR[id]})}
+function render(){try{renderInner();restoreDrafts();if(damaged&&!window.__dmgShown){window.__dmgShown=1;setTimeout(function(){var v=document.getElementById('view');if(v&&store){var d=document.createElement('section');d.className='card warm';d.innerHTML='<h3>We found saved data we could not read</h3><p class="small">A copy is kept on this device. You can try to restore it.</p><button class="btn sm" data-act="restorebak">Restore my saved copy</button>';v.insertBefore(d,v.firstChild)}},0)}}catch(e){try{console.error(e)}catch(_){}tab='today';R=null;adding=false;var a=$('#app');if(a)a.innerHTML='<main id="view"><h1>Something went sideways</h1><p>Your progress is safe. Tap the button to reload this screen.</p><button class="btn primary big" data-act="recover">Reload this screen</button></main>'}}
+var baseReduce=reduce;
+function renderInner(){
+ var p=getP(),app=$('#app');
+ if(p){document.body.className=(document.body.className.replace(/\bm-\w+\b/g,'').trim()+' m-'+p.mode).trim();document.body.style.setProperty('--fs',[18,20,22][p.fs||0]+'px');document.body.classList.toggle('calm',!!p.calm);reduce=baseReduce||!!p.calm}
+ if(!p||adding){app.innerHTML=onboardHtml();return}
+ var map={today:todayHtml,focus:focusHtml,reset:resetHtml,grow:growHtml,me:meHtml};
+ var L=levelOf(p.xp);
+ app.innerHTML='<header class="top"><span class="logo">'+emberSvg(30)+'</span><b>Ember</b><span class="lv">'+L.name+'</span></header><main id="view" tabindex="-1">'+map[tab](p)+'</main>'+navHtml();
+ if(tab==='focus')updateTimerUI();
+}
+function bind(k,el){
+ var p=getP();
+ if(k==='draft-name')draft.name=el.value;
+ else if(k==='draft-faith')draft.faith=el.checked;
+ else if(k==='buddy'){F.buddy=el.checked;var b=$('#bub');if(b)b.textContent=F.buddy?BUDDY[F.msgI%BUDDY.length]:'Buddy is off. Alone is a fine experiment too.'}
+ else if(k==='noise'){F.noise=el.checked;if(F.running){try{if(!audio)audio=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}setNoise(F.noise)}}
+ else if(p&&k==='name'){p.name=el.value.slice(0,24)||'Friend';saveState()}
+ else if(p&&k==='music'){p.music=el.value.trim();saveState()}
+ else if(p&&k==='faith'){p.faith=el.checked;saveState();render()}
+ else if(p&&k==='smart'){p.smart=el.checked;saveState();render()}
+ else if(p&&k==='calm'){p.calm=el.checked;saveState();render()}
+}
+function currentStep(p){var t=p.task;if(!t)return -1;for(var i=0;i<t.steps.length;i++)if(!t.steps[i].done)return i;return -1}
+var making=false;
+function makeTask(text){
+ var p=getP();text=(text||'').trim();
+ if(!text){toast('Type the thing first. Messy is fine.');return Promise.resolve()}
+ if(making)return Promise.resolve();making=true;
+ var btn=$('[data-act=make]');if(btn){btn.disabled=true;btn.textContent='Breaking it down...'}
+ var job=smartOn(p)?aiSteps(text,p.mode,'task').catch(function(){return null}):Promise.resolve(null);
+ return job.then(function(r){
+  var steps=r?r.steps.map(function(x){return {t:x,done:false}}):breakDown(text);
+  p.task={title:(r&&r.title)||shortT(text,8),notes:text,steps:steps};
+  saveState();making=false;render();
+  if(smartOn(p)&&!r)toast('Used the basic breakdown this time.');
+ });
+}
+function breakStep(){
+ var p=getP(),c=currentStep(p);if(c<0)return;var st=p.task.steps[c].t;
+ var btn=$('[data-act=shrink]');if(btn){btn.disabled=true;btn.textContent='Breaking it down...'}
+ var job=smartOn(p)?aiSteps(st,p.mode,'step',p.task.notes||p.task.title).catch(function(){return null}):Promise.resolve(null);
+ job.then(function(r){
+  var arr=r?r.steps:['Take one breath and look at what this step needs (1 min)','Make the first move, badly on purpose: '+shortT(st,6),'Keep going for 5 minutes','Check it. If it is good enough, mark it done'];
+  var objs=arr.map(function(x){return {t:x,done:false}});
+  p.task.steps.splice.apply(p.task.steps,[c,1].concat(objs));
+  saveState();toast('Broken into smaller steps.');render();
+ });
+}
+function act(a,el){
+ var p=getP(),d=el&&el.dataset?el.dataset:{};
+ switch(a){
+  case 'draft-mode':draft.mode=d.m;render();break;
+  case 'start-profile':{var np=newProfile(draft.name.trim(),draft.mode,draft.faith);S.profiles.push(np);S.current=np.id;adding=false;draft={name:'',mode:'teen',faith:true};saveState();tab='today';setDur(defDur(np.mode));render();break}
+  case 'cancel-add':adding=false;render();break;
+  case 'tab':if(tab==='reset'&&d.t!=='reset'){stopBreath()}tab=d.t;render();var v=$('#view');if(v)v.scrollTop=0;break;
+  case 'quick':makeTask(d.q);break;
+  case 'make':delete DR.tt;makeTask(($('#tt')||{}).value);break;
+  case 'tick':{var i=+d.i,s=p.task.steps[i];s.done=!s.done;saveState();if(s.done)award(5,'Finished a step: '+s.t.slice(0,50));render();break}
+  case 'go':{var c=currentStep(p);F.label=c>-1?p.task.steps[c].t:'Free focus';if(!F.running){F.startedAt=0;setDur(F.total/60)}tab='focus';render();break}
+  case 'shrink':breakStep();break;
+  case 'stuck':openSheet(stuckSheet());break;
+  case 'stuck-pick':stuckTip(d.k);break;
+  case 'add-step':{var inp=$('#ns');if(inp&&inp.value.trim()){p.task.steps.push({t:inp.value.trim(),done:false});delete DR.ns;saveState();render()}break}
+  case 'drop':p.task=null;saveState();render();break;
+  case 'finish-task':p.tasksDone++;p.task=null;saveState();award(15,'Finished a whole task',true);render();break;
+  case 'tip':tipI++;render();break;
+  case 'verse':p.verseI++;saveState();render();break;
+  case 'brk':if(!F.running){setDur(5);F.label='Break. Move, drink water, look away.';F.startedAt=0;render()}break;
+  case 'dur':if(/^Break/.test(F.label))F.label='Free focus';setDur(+d.m);F.startedAt=0;render();break;
+  case 'start':startTimer();break;
+  case 'pause':pauseTimer();break;
+  case 'done-early':finishSession(true);break;
+  case 'sd':SD[d.k]=d.k==='focus'?+d.v:d.v;$('#panel').innerHTML=sessionSheet();break;
+  case 'save-session':{p.sessions.unshift({ts:Date.now(),planned:SD.planned,actual:SD.actual,focus:SD.focus,fit:SD.fit||'',buddy:!!SD.buddy});p.sessions=p.sessions.slice(0,100);var c3=currentStep(p);if(SD.done==='yes'&&c3>-1)p.task.steps[c3].done=true;saveState();closeSheet();award(10+(SD.done==='yes'?5:0),'Focus session finished',true);render();break}
+  case 'feel':{var f=FEELINGS.filter(function(x){return x.id===d.f})[0];R={f:f,s:0,v:0,before:null};render();break}
+  case 'rate-before':R.before=+d.v;R.s++;render();break;
+  case 'next':R.s++;render();break;
+  case 'rverse':R.v++;render();break;
+  case 'save-music':{var u=($('#mu')||{}).value||'';if(/^https?:\/\//i.test(u.trim())){p.music=u.trim();saveState();render()}else toast('Paste a full link that starts with https://');break}
+  case 'dump-make':{var one=($('#one')||{}).value;if(one&&one.trim()){makeTask(one).then(function(){if(R){R.s++;render()}})}else toast('Pick one thing, even a small one.');break}
+  case 'breathe':startBreath();break;
+  case 'rate-after':{p.moods.unshift({ts:Date.now(),feel:R.f.id,before:R.before,after:+d.v});p.moods=p.moods.slice(0,60);saveState();stopBreath();R=null;award(8,'Did a reset',false);render();break}
+  case 'reset-exit':stopBreath();R=null;render();break;
+  case 'lnote':{var ta=document.getElementById('ln-'+d.l);var tx=ta?ta.value.trim():'';if(!tx){toast('Write a line first.');break}p.log.unshift({ts:Date.now(),k:'lesson',l:d.l,txt:tx.slice(0,2000)});delete DR['ln-'+d.l];p.log=p.log.slice(0,500);saveState();gOpen=d.l;toast('Saved to your log.');render();break}
+  case 'note':{var nn=document.getElementById('nn');var nt=nn?nn.value.trim():'';if(!nt){toast('Write a line first.');break}p.log.unshift({ts:Date.now(),k:'note',l:'',txt:nt.slice(0,2000)});delete DR.nn;p.log=p.log.slice(0,500);saveState();toast('Saved.');render();break}
+  case 'ldel':{var li=+d.i;if(li>=0&&li<p.log.length){if(delArm===li){p.log.splice(li,1);delArm=-1;saveState();render()}else{delArm=li;render()}}break}
+  case 'logmore':logN+=20;render();break;
+  case 'to-log':tab='grow';growTab='log';render();break;
+  case 'dl-add':{var t1=$('#dt'),d1=$('#dd');if(!t1||!t1.value.trim()||!d1||!d1.value){toast('Add what is due and the date.');break}p.dl.push({t:t1.value.trim().slice(0,60),d:d1.value});delete DR.dt;delete DR.dd;saveState();render();break}
+  case 'dl-done':{var di2=+d.i;if(p.dl[di2]){p.dl.splice(di2,1);saveState();award(5,'Finished a deadline',true);render()}break}
+  case 'gtab':growTab=d.g;render();break;
+  case 'restorebak':{try{var ro=JSON.parse(store.getItem('ember.v1.bak'));if(ro&&Array.isArray(ro.profiles)&&ro.profiles.length){ro.profiles=ro.profiles.filter(function(x){return x&&x.id}).map(normalize);S=ro;S.v=2;if(!getP())S.current=S.profiles[0].id;damaged=false;saveState();render();toast('Restored.');break}}catch(e){}toast('That copy could not be read either.');break}
+  case 'recover':tab='today';R=null;adding=false;render();break;
+  case 'see-src':tab='grow';growTab='src';render();break;
+  case 'trait':{var ix=p.strengths.indexOf(d.t);if(ix>-1)p.strengths.splice(ix,1);else p.strengths.push(d.t);saveState();render();break}
+  case 'journal':{var jr=$('#jr');if(jr&&jr.value.trim()){p.journal.unshift({ts:Date.now(),txt:jr.value.trim().slice(0,200)});delete DR.jr;p.journal=p.journal.slice(0,40);saveState();award(5,'Noticed a strength');render()}else toast('Write one line first.');break}
+  case 'lesson':{var l=LESSONS.filter(function(x){return x.id===d.l})[0];var cur0=p.lessons[l.id]||{};var first=!cur0.t;if(!cur0.r)cur0.r=Date.now();cur0.t=Date.now();p.lessons[l.id]=cur0;p.exps.unshift({id:l.id,label:l.tr,ts:Date.now(),result:null});p.exps=p.exps.slice(0,30);saveState();if(first)award(6,'Learned: '+l.t);else toast('Experiment started again.');growTab='learn';render();break}
+  case 'exp':{var ex0=p.exps[+d.i];ex0.result=d.r;if(p.lessons[ex0.id])p.lessons[ex0.id].c=Date.now();saveState();if(d.r==='helped')toast('Added to what works for you.');render();break}
+  case 'mode':p.mode=d.m;if(!F.running)setDur(defDur(d.m));saveState();render();break;
+  case 'fs':p.fs=+d.v;saveState();render();break;
+  case 'skin':p.skin=d.id;saveState();render();break;
+  case 'focus':p.focus=d.id;saveState();render();break;
+  case 'open-lesson':gOpen=d.l;tab='grow';growTab='learn';render();setTimeout(function(){var el=document.getElementById('les-'+d.l);if(el&&el.scrollIntoView)el.scrollIntoView({block:'start'})},50);break;
+  case 'add-profile':adding=true;draft={name:'',mode:'teen',faith:true};render();break;
+  case 'switch':S.current=d.id;saveState();render();break;
+  case 'del-profile':openSheet('<h2>Remove '+esc(p.name)+'?</h2><p>Their progress will be deleted from this device. Back it up first if you want to keep it.</p><div class="row"><button class="btn" data-act="close">Keep</button><button class="btn primary" data-act="del-yes">Remove</button></div>');break;
+  case 'del-yes':S.profiles=S.profiles.filter(function(x){return x.id!==p.id});S.current=S.profiles[0]?S.profiles[0].id:null;saveState();closeSheet();render();break;
+  case 'close':closeSheet();break;
+  case 'savefile':{try{var dlp=window.claude&&window.claude.use?window.claude.use('downloads'):null;Promise.resolve(dlp).then(function(x){if(!x){try{var bl=new Blob([JSON.stringify(S)],{type:'application/json'}),la=document.createElement('a');la.href=URL.createObjectURL(bl);la.download='ember-backup.json';document.body.appendChild(la);la.click();setTimeout(function(){URL.revokeObjectURL(la.href);la.remove()},1500);toast('Backup file created.')}catch(e4){toast('Saving a file is not available here. Use Copy.')}return}return x.save({filename:'ember-backup.json',data:JSON.stringify(S)}).then(function(){toast('Backup saved.')},function(e){if(!e||e.code!=='declined')toast('Could not save a file. Use Copy.')})})}catch(e){toast('Saving a file is not available here. Use Copy.')}break}
+  case 'backup':openSheet('<h2>Back up or restore</h2><p class="muted">Copy this text and keep it somewhere safe. To restore, paste it here and tap Load.</p><textarea id="bk" style="min-height:160px">'+esc(JSON.stringify(S))+'</textarea><div class="row" style="margin-top:10px"><button class="btn" data-act="savefile">Save a backup file</button><button class="btn" data-act="copy">Copy</button><button class="btn primary" data-act="load">Load this text</button><button class="btn soft" data-act="close">Close</button></div>');break;
+  case 'copy':{var bk=$('#bk');try{navigator.clipboard.writeText(bk.value).then(function(){toast('Copied.')},function(){bk.select();toast('Select and copy the text.')})}catch(e){bk.select();toast('Select and copy the text.')}break}
+  case 'load':{if(!loadArm){loadArm=true;toast('This replaces everyone on this device. Tap Load again to continue.');setTimeout(function(){loadArm=false},6000);break}loadArm=false;try{var o=JSON.parse($('#bk').value);if(o&&Array.isArray(o.profiles)&&o.profiles.length){o.profiles=o.profiles.filter(function(x){return x&&x.id}).map(normalize);if(!o.profiles.length)throw new Error('empty');S=o;if(!getP())S.current=S.profiles[0].id;saveState();closeSheet();render();toast('Loaded.')}else toast('That text does not look like an Ember backup.')}catch(e){toast('That text does not look like an Ember backup.')}break}
+ }
+}
+function stuckSheet(){return '<h2>What is in the way?</h2><div class="stack">'+[['boring','It is boring'],['big','It feels too big'],['confusing','I do not know how'],['body','I am tired or hungry'],['feel','I feel bad about it']].map(function(x){return '<button class="btn big" data-act="stuck-pick" data-k="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>'}
+function stuckTip(k){
+ var tips={boring:['Add a spark','Race the timer, put on a song, change where you are, or do it next to someone. Your brain needs interest, novelty or a challenge to switch on.'],big:['Make it smaller','What is the first 60 seconds? Open it. Look at it. That is all. Tap "Break this step down" to split it into tiny steps.'],confusing:['Name the confusing part','Write the one question you cannot answer. Ask someone, or look up just that. Or do the easiest piece first to get moving.'],body:['Fuel first','Water, food, bathroom, a stretch. A hungry or tired brain cannot focus, and that is not a character flaw.']};
+ if(k==='feel'){closeSheet();tab='reset';R=null;render();return}
+ var t=tips[k];openSheet('<h2>'+t[0]+'</h2><p>'+t[1]+'</p><button class="btn primary big" data-act="close">Okay, back to it</button>');
+}
+function stopBreath(){try{cancelAnimationFrame(breathRaf)}catch(e){}clearTimeout(breathTimer)}
+function startBreath(){
+ var wrap=$('#br');if(!wrap)return;stopBreath();
+ var ring=$('#brf'),circ=$('#bcirc'),tx=$('#brt'),nm=$('#brn'),rd=$('#brr');
+ var cycles=5,IN=4,OUT=6,len=IN+OUT,total=cycles*len,t0=performance.now(),C=678.6,lastTxt='';
+ function frame(now){
+  var el=(now-t0)/1000;
+  if(el>=total){ring.style.strokeDashoffset=C;circ.style.transform='scale(1)';tx.textContent='Nice. Notice how you feel.';nm.textContent='';rd.textContent='Tap to go again';return}
+  var c=el%len,inh=c<IN,prog=inh?c/IN:1-(c-IN)/OUT,left=Math.ceil(inh?IN-c:len-c);
+  ring.style.strokeDashoffset=String(C*(1-prog));
+  if(!reduce)circ.style.transform='scale('+(0.82+0.3*prog).toFixed(3)+')';
+  var t=inh?'Breathe in':'Slowly out';if(t!==lastTxt){tx.textContent=t;lastTxt=t}
+  nm.textContent=String(left);rd.textContent='Breath '+(Math.floor(el/len)+1)+' of '+cycles;
+  breathRaf=requestAnimationFrame(frame);
+ }
+ breathRaf=requestAnimationFrame(frame);
+}
+
+/* ---------- wiring ---------- */
+document.addEventListener('click',function(e){var el=e.target.closest?e.target.closest('[data-act]'):null;if(el){act(el.dataset.act,el)}else if(e.target.id==='sheet')closeSheet()});
+try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&window.top===window.self)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}catch(e){}
+window.addEventListener('storage',function(e){if(e.key==='ember.v1'&&e.newValue){try{S=loadState();render()}catch(x){}}});
+document.addEventListener('input',function(e){var el=e.target;if(el&&el.id&&(el.tagName==='TEXTAREA'||el.type==='text'||el.type==='date')&&!(el.dataset&&el.dataset.bind))DR[el.id]=el.value;if(el.dataset&&el.dataset.bind&&(el.type!=='checkbox'))bind(el.dataset.bind,el)});
+document.addEventListener('change',function(e){var el=e.target;if(el.dataset&&el.dataset.bind&&el.type==='checkbox')bind(el.dataset.bind,el)});
+document.addEventListener('keydown',function(e){
+ if(e.key==='Escape')closeSheet();
+ if(e.key==='Enter'&&e.target.id==='ns'){e.preventDefault();act('add-step')}
+ if((e.key==='Enter'||e.key===' ')&&e.target.id==='br'){e.preventDefault();startBreath()}
+});
+setDur(10);
+(function(){var p=getP();if(p)setDur(defDur(p.mode))})();
+render();
+window.__ember={act:act,state:function(){return S},render:render};
+})();
+</script>
+</body>
+</html>
