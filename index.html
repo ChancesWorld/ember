@@ -120,8 +120,8 @@ label{display:block;font-weight:700;margin:0 0 6px}
 .lesson[open] summary{margin-bottom:6px}
 .tag{display:inline-block;background:var(--aqua-bg);color:var(--ink);border-radius:99px;padding:2px 10px;font-size:.82rem;margin-left:8px}
 .crisis{background:var(--rose-bg);border:2px solid var(--rose);border-radius:16px;padding:12px 14px;font-size:.95rem}
-#toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translate(-50%,220%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:16px;max-width:min(92vw,460px);z-index:50;font-weight:700;transition:transform .25s ease;box-shadow:var(--shadow)}
-#toast.show{transform:translate(-50%,0)}
+#toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translate(-50%,220%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:16px;max-width:min(92vw,460px);z-index:50;font-weight:700;transition:transform .25s ease,opacity .25s ease,visibility .25s;box-shadow:var(--shadow);opacity:0;visibility:hidden;pointer-events:none}
+#toast.show{transform:translate(-50%,0);opacity:1;visibility:visible}
 @media (prefers-reduced-motion: reduce){#toast{transition:none}}
 #sheet{position:fixed;inset:0;background:rgba(10,8,40,.55);display:flex;align-items:flex-end;justify-content:center;z-index:40}
 #sheet[hidden]{display:none}
@@ -174,6 +174,18 @@ ul.plain{padding-left:1.2em;margin:0 0 .8em}
 input[type=date]{min-height:48px;font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:8px 10px}
 .chk::before{content:"";position:absolute;inset:-6px}
 .card ul a,.card ul.plain a{display:inline-block;padding:11px 0;min-height:44px}
+nav.tabs button,.chip,.btn{-webkit-tap-highlight-color:transparent}
+nav.tabs button:focus:not(:focus-visible){outline:none;background:none}
+.tour{display:flex;flex-direction:column;gap:14px;text-align:center;align-items:center;padding-top:10px}
+.tour .tico{width:84px;height:84px;stroke:var(--ember);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.tour h1{margin:0}
+.tour p{margin:0;max-width:34ch}
+.tour .dots{display:flex;gap:8px;justify-content:center;margin:6px 0}
+.tour .dots i{width:9px;height:9px;border-radius:50%;background:var(--line)}
+.tour .dots i.on{background:var(--ember)}
+.tour .map{width:100%;text-align:left}
+.tour .map button{width:100%;justify-content:flex-start;text-align:left;margin-bottom:8px}
+.where .wrow{display:flex;gap:10px;align-items:center;justify-content:space-between;margin:0 0 10px}
 .hide{display:none}
 .stg{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:1px 9px;font-size:.8rem;margin:0 6px 8px 0;color:var(--muted)}
 .stg.on{background:var(--aqua-bg);border-color:var(--aqua);color:var(--ink);font-weight:700}
@@ -203,7 +215,7 @@ var dk=function(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth(
 var store=null,memRaw=null;
 try{store=window.localStorage;store.setItem('__t','1');store.removeItem('__t')}catch(e){store=null}
 function normalize(p){
- p.days=p.days||{};p.wins=p.wins||[];p.moods=p.moods||[];p.strengths=p.strengths||[];p.journal=p.journal||[];p.exps=p.exps||[];p.sessions=p.sessions||[];p.lessons=p.lessons||{};p.dl=Array.isArray(p.dl)?p.dl.filter(function(x){return x&&x.t&&x.d}):[];p.log=Array.isArray(p.log)?p.log.filter(function(x){return x&&x.txt}):[];
+ p.days=p.days||{};p.wins=p.wins||[];p.moods=p.moods||[];p.strengths=p.strengths||[];p.journal=p.journal||[];p.exps=p.exps||[];p.sessions=p.sessions||[];p.lessons=p.lessons||{};p.dl=Array.isArray(p.dl)?p.dl.filter(function(x){return x&&x.t&&x.d}):[];if(p.tour===undefined)p.tour=1;p.log=Array.isArray(p.log)?p.log.filter(function(x){return x&&x.txt}):[];
  Object.keys(p.lessons).forEach(function(k){var v=p.lessons[k];if(v===true)p.lessons[k]={r:1,t:1};else if(!v||typeof v!=='object')delete p.lessons[k]});
  p.xp=+p.xp||0;p.tasksDone=+p.tasksDone||0;p.verseI=+p.verseI||0;
  if(['explorer','teen','college','adult'].indexOf(p.mode)<0)p.mode='teen';
@@ -218,7 +230,7 @@ function loadState(){var raw=null;try{raw=store?store.getItem('ember.v1'):memRaw
 function saveState(){try{var raw=JSON.stringify(S);if(store)store.setItem('ember.v1',raw);else memRaw=raw}catch(e){if(!saveWarned){saveWarned=true;try{toast('Could not save on this device. Use Back up in Me to keep a copy.')}catch(e3){}}}}
 var S=loadState();
 function getP(){for(var i=0;i<S.profiles.length;i++)if(S.profiles[i].id===S.current)return S.profiles[i];return null}
-function newProfile(name,mode,faith){return {id:uid(),name:name||'Friend',mode:mode,faith:!!faith,music:'',xp:0,days:{},wins:[],task:null,tasksDone:0,moods:[],strengths:[],journal:[],log:[],dl:[],lessons:{},exps:[],sessions:[],verseI:0,focus:'',skin:'ember',fs:0,calm:false}}
+function newProfile(name,mode,faith){return {id:uid(),name:name||'Friend',mode:mode,faith:!!faith,music:'',xp:0,days:{},wins:[],task:null,tasksDone:0,moods:[],strengths:[],journal:[],log:[],dl:[],tour:0,lessons:{},exps:[],sessions:[],verseI:0,focus:'',skin:'ember',fs:0,calm:false}}
 
 /* ---------- content ---------- */
 var LEVELS=[[0,'Spark'],[30,'Flicker'],[80,'Kindle'],[150,'Glow'],[250,'Flame'],[400,'Blaze'],[600,'Beacon'],[850,'Bonfire'],[1150,'Star'],[1500,'Sun']];
@@ -651,6 +663,38 @@ function onboardHtml(){
  '<button class="btn primary big" data-act="start-profile">Light it up</button>'+(S.profiles.length?'<button class="btn soft big" data-act="cancel-add">Cancel</button>':'')+
  '</section><p class="muted small">Ember supports skills and well-being. It does not diagnose or treat ADHD. Your progress stays on this device. If smart steps are on, the task you type is sent to Claude to break it down.</p></main>';
 }
+var tourI=0;
+var WHERE=[
+ ['I cannot get started','Today','today','','tt'],
+ ['I cannot stay focused','Focus','focus','',''],
+ ['I feel off, stressed, down or overwhelmed','Reset','reset','',''],
+ ['I want to understand my ADHD','Grow: Skills','grow','learn',''],
+ ['I want to write something down','Grow: Log','grow','log','nn'],
+ ['I want to see what I am good at','Grow: Strengths','grow','str',''],
+ ['Something is due soon','Today','today','','dt']
+];
+function tourSteps(p){
+ var ex=p.mode==='explorer',f=p.faith;
+ return [
+  {i:'spark',t:'Hi, '+p.name+'.',b:['This is a quick tour. It takes about a minute.','Ember helps you start things, stay with them, and bounce back. No shame here, ever.']},
+  {i:'steps',t:'Today: get started',b:[ex?'Tap the flame tab when you have something to do.':'Start here when you have something to do and cannot begin.','Type everything on your mind, messy is fine. Ember splits it into tiny steps you can tick off.']},
+  {i:'clock',t:'Focus: stay with it',b:['Pick a short time and start the timer. A picture shows the time running out.','When it ends, take a break. Short bursts work better for many brains.']},
+  {i:'heart',t:'Reset: when you feel off',b:['Feeling stressed, down, angry or overwhelmed? Go to Reset.','Pick the feeling and Ember gives you something small to do: breathing, a thought, or music.'+(f?' You can add your own spiritual music and read an encouraging verse from the Bible (New World Translation), and a prayer prompt.':'')]},
+  {i:'book',t:'Grow: learn and look back',b:['Skills are short lessons about ADHD, each with one thing to try.','Strengths shows what is good about your brain. Log is where you write notes and see what you did before. Sources shows where everything comes from.']},
+  {i:'people',t:'Me: make it yours',b:['Change your mode, text size, calm mode and flame look.','Back up your progress, add another person, or replay this tour any time.']},
+  {i:'check',t:'Where do I go?',b:['Tap whatever sounds like you right now.'],map:true}
+ ];
+}
+function tourHtml(p){
+ var st=tourSteps(p),n=st.length,i=Math.min(tourI,n-1),s=st[i];
+ var h='<header class="top"><span class="logo">'+emberSvg(30)+'</span><b>Ember</b><span class="lv"></span></header><main id="view" tabindex="-1"><div class="tour"><svg class="tico" viewBox="0 0 24 24" aria-hidden="true">'+(GLY[s.i]||GLY.spark)+'</svg><h1>'+esc(s.t)+'</h1>'+s.b.map(function(x){return '<p>'+esc(x)+'</p>'}).join('');
+ if(s.map){h+='<div class="map">'+WHERE.map(function(w){return '<button class="btn" data-act="goto" data-t="'+w[2]+'" data-g="'+w[3]+'" data-f="'+w[4]+'" data-end="1">'+esc(w[0])+'<span class="muted small">&nbsp;&rsaquo; '+esc(w[1])+'</span></button>'}).join('')+'</div>'}
+ h+='<div class="dots" role="img" aria-label="Step '+(i+1)+' of '+n+'">'+st.map(function(x,k){return '<i class="'+(k===i?'on':'')+'"></i>'}).join('')+'</div><div class="row" style="justify-content:center">'+(i>0?'<button class="btn" data-act="tour-back">Back</button>':'')+(i<n-1?'<button class="btn primary big" data-act="tour-next">Next</button>':'<button class="btn primary big" data-act="tour-skip">Start using Ember</button>')+'</div>'+(i<n-1?'<button class="btn sm soft" data-act="tour-skip">Skip the tour</button>':'')+'</div></main>';
+ return h;
+}
+function whereHtml(){
+ return '<details class="card where"><summary><b>Not sure where to go?</b></summary><div style="margin-top:10px">'+WHERE.map(function(w){return '<div class="wrow"><span>'+esc(w[0])+'</span><button class="btn sm" data-act="goto" data-t="'+w[2]+'" data-g="'+w[3]+'" data-f="'+w[4]+'" aria-label="'+esc(w[0])+': go to '+esc(w[1])+'">Go</button></div>'}).join('')+'</div></details>';
+}
 function navHtml(){return '<nav class="tabs" aria-label="Main">'+['today','focus','reset','grow','me'].map(function(k){return '<button data-act="tab" data-t="'+k+'" '+(tab===k?'aria-current="page"':'')+'>'+ICONS[k]+'<span>'+NAMES[k]+'</span></button>'}).join('')+'</nav>'}
 var CPY={
  explorer:{hi:'Hi',box:'Tell me everything. Messy is totally fine!',make:'Make it tiny!',go:'Start my timer',done:'You did it! That is a finished thing.',dl:'Due soon'},
@@ -684,6 +728,7 @@ function todayHtml(p){
   h+='<div class="row" style="margin-top:14px"><input id="ns" type="text" aria-label="Add a step" placeholder="Add a step" maxlength="80" style="flex:1;min-width:0"><button class="btn sm" data-act="add-step">Add</button></div><p style="margin:12px 0 0"><button class="btn sm soft" data-act="drop">Drop this task</button></p></section>';
  }
  h+=dlHtml(p);
+ h+=whereHtml();
  var due=null;for(var di=0;di<p.exps.length;di++){var ex=p.exps[di];if(ex.result===null&&Date.now()-ex.ts>20*3600*1000){due={i:di,e:ex};break}}
  if(due)h+='<section class="card"><h3>Did it help?</h3><p>You tried this: '+esc(due.e.label)+'</p><div class="chips">'+[['helped','It helped'],['meh','Meh'],['no','Did not help']].map(function(r){return '<button class="chip" data-act="exp" data-i="'+due.i+'" data-r="'+r[0]+'">'+r[1]+'</button>'}).join('')+'</div></section>';
  var old=p.log.filter(function(n){return Date.now()-n.ts>6*864e5});
@@ -867,6 +912,7 @@ function meHtml(p){
  if(moods.length)h+='<section class="card"><h3>Heaviness before and after resets</h3><div class="mood" role="img" aria-label="Recent reset ratings">'+moods.map(function(m){return '<i style="height:'+(m.after*18)+'px" title="after: '+m.after+'"></i>'}).join('')+'</div><p class="muted small" style="margin:6px 0 0">Shorter bars are lighter. Latest on the right.</p></section>';
  h+='<section class="card"><h3>Recent wins</h3>'+(p.wins.length?'<ul class="plain">'+p.wins.slice(0,6).map(function(w){return '<li>'+esc(w.txt)+' (+'+w.xp+')</li>'}).join('')+'</ul>':'<p class="muted">Your first win is one tiny step away.</p>')+'</section>';
  h+=installHtml();
+ h+='<section class="card"><h3>New here, or need a reminder?</h3><button class="btn" data-act="replay-tour">Replay the tour</button></section>';
  h+='<section class="card stack"><h3>Settings</h3><div><label for="pn">Name</label><input id="pn" type="text" data-bind="name" value="'+esc(p.name)+'" maxlength="24"></div>'+
  '<div><label id="ml">Mode</label><div class="chips" role="group" aria-labelledby="ml">'+[['explorer','Explorer'],['teen','Teen'],['college','College'],['adult','Adult']].map(function(m){return '<button class="chip" data-act="mode" data-m="'+m[0]+'" aria-pressed="'+(p.mode===m[0])+'">'+m[1]+'</button>'}).join('')+'</div></div>'+
  '<div><label for="pm">Your reset music (link)</label><input id="pm" type="url" data-bind="music" value="'+esc(p.music)+'" placeholder="https://..."></div>'+
@@ -888,6 +934,7 @@ function renderInner(){
  var p=getP(),app=$('#app');
  if(p){document.body.className=(document.body.className.replace(/\bm-\w+\b/g,'').trim()+' m-'+p.mode).trim();document.body.style.setProperty('--fs',[18,20,22][p.fs||0]+'px');document.body.classList.toggle('calm',!!p.calm);reduce=baseReduce||!!p.calm}
  if(!p||adding){app.innerHTML=onboardHtml();return}
+ if(!p.tour){app.innerHTML=tourHtml(p);return}
  var map={today:todayHtml,focus:focusHtml,reset:resetHtml,grow:growHtml,me:meHtml};
  var L=levelOf(p.xp);
  app.innerHTML='<header class="top"><span class="logo">'+emberSvg(30)+'</span><b>Ember</b><span class="lv">'+L.name+'</span></header><main id="view" tabindex="-1">'+map[tab](p)+'</main>'+navHtml();
@@ -973,6 +1020,11 @@ function act(a,el){
   case 'to-log':tab='grow';growTab='log';render();break;
   case 'dl-add':{var t1=$('#dt'),d1=$('#dd');if(!t1||!t1.value.trim()||!d1||!d1.value){toast('Add what is due and the date.');break}p.dl.push({t:t1.value.trim().slice(0,60),d:d1.value});delete DR.dt;delete DR.dd;saveState();render();break}
   case 'dl-done':{var di2=+d.i;if(p.dl[di2]){p.dl.splice(di2,1);saveState();award(5,'Finished a deadline',true);render()}break}
+  case 'tour-next':tourI++;render();break
+  case 'tour-back':tourI=Math.max(0,tourI-1);render();break
+  case 'tour-skip':p.tour=1;tourI=0;saveState();tab='today';render();break
+  case 'replay-tour':p.tour=0;tourI=0;saveState();render();break
+  case 'goto':{if(d.end){p.tour=1;tourI=0;saveState()}tab=d.t;if(d.g)growTab=d.g;render();if(d.f)setTimeout(function(){var el=document.getElementById(d.f);if(el){try{el.scrollIntoView({block:'center'});el.focus()}catch(e){}}},60);else{var v0=document.getElementById('view');if(v0)v0.scrollTop=0}break}
   case 'gtab':growTab=d.g;render();break;
   case 'restorebak':{try{var ro=JSON.parse(store.getItem('ember.v1.bak'));if(ro&&Array.isArray(ro.profiles)&&ro.profiles.length){ro.profiles=ro.profiles.filter(function(x){return x&&x.id}).map(normalize);S=ro;S.v=2;if(!getP())S.current=S.profiles[0].id;damaged=false;saveState();render();toast('Restored.');break}}catch(e){}toast('That copy could not be read either.');break}
   case 'recover':tab='today';R=null;adding=false;render();break;
