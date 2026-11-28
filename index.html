@@ -689,7 +689,7 @@ function tourHtml(p){
  var st=tourSteps(p),n=st.length,i=Math.min(tourI,n-1),s=st[i];
  var h='<header class="top"><span class="logo">'+emberSvg(30)+'</span><b>Ember</b><span class="lv"></span></header><main id="view" tabindex="-1"><div class="tour"><svg class="tico" viewBox="0 0 24 24" aria-hidden="true">'+(GLY[s.i]||GLY.spark)+'</svg><h1>'+esc(s.t)+'</h1>'+s.b.map(function(x){return '<p>'+esc(x)+'</p>'}).join('');
  if(s.map){h+='<div class="map">'+WHERE.map(function(w){return '<button class="btn" data-act="goto" data-t="'+w[2]+'" data-g="'+w[3]+'" data-f="'+w[4]+'" data-end="1">'+esc(w[0])+'<span class="muted small">&nbsp;&rsaquo; '+esc(w[1])+'</span></button>'}).join('')+'</div>'}
- h+='<div class="dots" role="img" aria-label="Step '+(i+1)+' of '+n+'">'+st.map(function(x,k){return '<i class="'+(k===i?'on':'')+'"></i>'}).join('')+'</div><div class="row" style="justify-content:center">'+(i>0?'<button class="btn" data-act="tour-back">Back</button>':'')+(i<n-1?'<button class="btn primary big" data-act="tour-next">Next</button>':'<button class="btn primary big" data-act="tour-skip">Start using Ember</button>')+'</div>'+(i<n-1?'<button class="btn sm soft" data-act="tour-skip">Skip the tour</button>':'')+'</div></main>';
+ h+='<div class="dots" role="img" aria-label="Step '+(i+1)+' of '+n+'">'+st.map(function(x,k){return '<i class="'+(k===i?'on':'')+'"></i>'}).join('')+'</div><div class="row" style="justify-content:center">'+(i>0?'<button class="btn" data-act="tour-back">Back</button>':'')+(i<n-1?'<button class="btn primary big" data-act="tour-next">Next</button>':'<button class="btn primary big" data-act="first-win">Try a 1-minute first win</button><button class="btn" data-act="tour-skip">Start using Ember</button>')+'</div>'+(i<n-1?'<button class="btn sm soft" data-act="tour-skip">Skip the tour</button>':'')+'</div></main>';
  return h;
 }
 function whereHtml(){
@@ -1022,6 +1022,7 @@ function act(a,el){
   case 'dl-done':{var di2=+d.i;if(p.dl[di2]){p.dl.splice(di2,1);saveState();award(5,'Finished a deadline',true);render()}break}
   case 'tour-next':tourI++;render();break
   case 'tour-back':tourI=Math.max(0,tourI-1);render();break
+  case 'first-win':{p.tour=1;tourI=0;if(!p.task||!p.task.steps.length)p.task={title:'My first tiny win',notes:'',steps:[{t:'Stand up and take 3 slow breaths',done:false},{t:'Take a sip of water',done:false},{t:'Tick this box. That is a finished thing.',done:false}]};saveState();tab='today';render();toast('Tick each step as you finish it.');break}
   case 'tour-skip':p.tour=1;tourI=0;saveState();tab='today';render();break
   case 'replay-tour':p.tour=0;tourI=0;saveState();render();break
   case 'goto':{if(d.end){p.tour=1;tourI=0;saveState()}tab=d.t;if(d.g)growTab=d.g;render();if(d.f)setTimeout(function(){var el=document.getElementById(d.f);if(el){try{el.scrollIntoView({block:'center'});el.focus()}catch(e){}}},60);else{var v0=document.getElementById('view');if(v0)v0.scrollTop=0}break}
